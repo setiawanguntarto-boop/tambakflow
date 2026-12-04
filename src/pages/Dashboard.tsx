@@ -1,73 +1,59 @@
-import { BarChart3, User, ArrowLeft } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { ExternalLink, ShieldCheck } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import WhatsAppMockup from "@/components/WhatsAppMockup";
 import DashboardMain from "@/components/DashboardMain";
-const Dashboard = () => {
-  const navigate = useNavigate();
-  return <div className="min-h-screen bg-background">
-      {/* Back Button */}
-      <div className="p-4">
-        <Button variant="ghost" onClick={() => navigate("/")} className="text-primary hover:text-primary hover:bg-primary/10">
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Kembali ke Beranda
-        </Button>
-      </div>
+import { ODOO_WEB_URL } from "@/lib/odooClient";
 
-      {/* Header */}
-      <header className="text-center py-8 px-4">
-        <div className="flex items-center justify-center gap-3 mb-4">
-          
-          <h1 className="text-4xl font-extrabold text-foreground">Dasbor Aplikasi Tambakflow</h1>
+const Dashboard = () => {
+  return (
+    <div className="min-h-screen bg-slate-50/70">
+      {/* Top Bar */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
+        <div className="max-w-screen-2xl mx-auto px-4 md:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+                Shrimp Open Ledger
+              </h1>
+              <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 gap-1">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Odoo 19 CE · PSAK 69 Live
+              </Badge>
+            </div>
+            <p className="text-sm text-slate-500 mt-0.5">
+              Bankable Biological Asset WIP Valuation, Area × DPP Overhead Absorption &amp; Gated Supply-Chain Financing Cockpit
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="sm" asChild>
+              <a href={`${ODOO_WEB_URL}/web/login?db=aqua_demo`} target="_blank" rel="noreferrer">
+                Open Odoo Ledger
+                <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
+              </a>
+            </Button>
+          </div>
         </div>
-        <p className="text-muted-foreground max-w-2xl mx-auto">
-          Sistem monitoring tambak terintegrasi - dari laporan WhatsApp teknisi hingga dashboard monitoring manajer
-        </p>
       </header>
 
-      {/* Main Content */}
+      {/* Main Split-Screen Content */}
       <div className="max-w-screen-2xl mx-auto p-4 md:p-8">
-        <div className="flex flex-col lg:flex-row gap-8">
-          {/* Left Side: WhatsApp Mockup */}
-          <div className="lg:w-1/3 w-full flex-shrink-0">
+        <div className="flex flex-col lg:flex-row gap-8 items-start">
+          {/* Left Side: Live WhatsApp Field Simulator */}
+          <div className="lg:w-[360px] xl:w-[390px] w-full flex-shrink-0">
             <WhatsAppMockup />
           </div>
 
-          {/* Right Side: Web Dashboard */}
-          <div className="lg:w-2/3 w-full">
-            <div className="bg-card rounded-2xl shadow-lg p-6">
-              <div className="text-center mb-6">
-                <h2 className="text-xl font-bold text-foreground mb-2">Sisi Manajer (Web Dashboard)</h2>
-                <p className="text-sm text-muted-foreground">
-                  Manajer memantau semua siklus dan bisa klik untuk melihat detail.
-                </p>
-              </div>
-
-              <div className="bg-background p-6 rounded-lg min-h-[600px]">
-                {/* Dashboard Header */}
-                <header className="bg-card shadow-sm sticky top-0 z-10 rounded-lg mb-6">
-                  <div className="container mx-auto px-6 py-4 flex justify-between items-center">
-                    <div className="flex items-center space-x-3">
-                      
-                      <h1 className="text-xl font-bold text-foreground">Dasbor Monitoring</h1>
-                    </div>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                        <User className="w-5 h-5 text-muted-foreground" />
-                      </div>
-                    </div>
-                  </div>
-                </header>
-
-                {/* Dashboard Content */}
-                <main>
-                  <DashboardMain />
-                </main>
-              </div>
+          {/* Right Side: Bankable Open Ledger Cockpit */}
+          <div className="flex-1 min-w-0 w-full">
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-6">
+              <DashboardMain />
             </div>
           </div>
         </div>
       </div>
-    </div>;
+    </div>
+  );
 };
+
 export default Dashboard;

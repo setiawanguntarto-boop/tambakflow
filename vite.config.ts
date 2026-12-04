@@ -8,6 +8,15 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    proxy: {
+      "/api/v1/aqua": {
+        target: "http://localhost:8079",
+        changeOrigin: true,
+        headers: {
+          "X-Odoo-Database": "aqua_demo",
+        },
+      },
+    },
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   resolve: {

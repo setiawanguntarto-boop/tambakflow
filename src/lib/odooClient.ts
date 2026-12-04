@@ -1,0 +1,278 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+const API_BASE = (import.meta.env.VITE_ODOO_API_BASE || "").replace(/\/$/, "");
+const API_KEY = import.meta.env.VITE_AQUA_API_KEY || "aqua-dev-key-change-in-prod";
+const ODOO_DB = import.meta.env.VITE_ODOO_DB || "aqua_demo";
+export const ODOO_WEB_URL = import.meta.env.VITE_ODOO_WEB_URL || "http://localhost:8079";
+
+function buildHeaders(extra?: Record<string, string>): HeadersInit {
+  return {
+    "Content-Type": "application/json",
+    "X-Aqua-Api-Key": API_KEY,
+    "X-Odoo-Database": ODOO_DB,
+    ...(extra || {}),
+  };
+}
+
+async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: buildHeaders(init?.headers as Record<string, string> | undefined),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok && res.status !== 422) {
+    throw new Error(data?.message || `HTTP ${res.status} on ${path}`);
+  }
+  return data as T;
+}
+
+export interface AquaAlertItem {
+  id: number;
+  name: string;
+  date: string;
+  alert_type: string;
+  severity: "info" | "warning" | "critical";
+  description: string;
+  state: string;
+}
+
+export interface AquaPondSummary {
+  id: number;
+  cycle_name: string;
+  code: string;
+  name: string;
+  site_code: string;
+  area_m2: number;
+  state: "draft" | "prep" | "stocked" | "growing" | "partial_harvest" | "closed" | "cancelled";
+  state_label: string;
+  doc_days: number;
+  prep_day: number;
+  initial_pl_qty: number;
+  est_survival_pct: number;
+  est_abw_gr: number;
+  est_biomass_kg: number;
+  harvested_kg_total: number;
+  feed_kg_total: number;
+  efcr: number;
+  wip_valuation_idr: number;
+  hpp_per_kg: number;
+  open_alert_count: number;
+  critical_alert_count: number;
+  facility_health: "none" | "green" | "amber" | "red";
+  facility_state: string;
+  facility_name: string;
+  alerts: AquaAlertItem[];
+}
+
+export interface AquaDashboardResponse {
+  site_code: string;
+  site_name: string;
+  currency_symbol: string;
+  kpis: {
+    total_wip_idr: number;
+    avg_hpp_per_kg: number;
+    active_ponds: number;
+    total_ponds: number;
+    active_alerts_count: number;
+    critical_alerts_count: number;
+    scf_disbursed_idr: number;
+    scf_held_idr: number;
+    scf_principal_outstanding_idr: number;
+  };
+  ponds: AquaPondSummary[];
+}
+
+export interface JournalLineItem {
+  id: number;
+  date: string;
+  move_name: string;
+  ref: string;
+  account_code: string;
+  account_name: string;
+  label: string;
+  debit: number;
+  credit: number;
+  balance: number;
+}
+
+export interface WipTimelinePoint {
+  date: string;
+  doc: number;
+  cumulative_wip_idr: number;
+  projected_value_idr: number;
+}
+
+export interface OverheadLineItem {
+  id: number;
+  pool_name: string;
+  date_from: string;
+  date_to: string;
+  rate: number;
+  area_m2: number;
+  dpp_days: number;
+  weight: number;
+  share_pct: number;
+  bl_alloc: number;
+  btl_alloc: number;
+  total_alloc: number;
+  is_idle: boolean;
+  target_account_code: string;
+  target_account_name: string;
+}
+
+export interface HarvestEventItem {
+  id: number;
+  name: string;
+  date: string;
+  harvest_type: "partial" | "total";
+  state: string;
+  harvested_kg: number;
+  size_count: number;
+  unit_price: number;
+  revenue_amount: number;
+  hpp_amount: number;
+  hpp_per_kg: number;
+  reanchor_amount: number;
+  fv_adjust_amount: number;
+  invoice_name: string;
+}
+
+export interface PondLedgerResponse {
+  pond: {
+    code: string;
+    name: string;
+    cycle_name: string;
+    area_m2: number;
+    state: string;
+    doc_days: number;
+    initial_pl_qty: number;
+    est_survival_pct: number;
+    est_abw_gr: number;
+    est_biomass_kg: number;
+    feed_kg_total: number;
+    harvested_kg_total: number;
+    efcr: number;
+    wip_valuation_idr: number;
+    hpp_per_kg: number;
+    projected_harvest_value_idr: number;
+  };
+  journal_lines: JournalLineItem[];
+  wip_timeline: WipTimelinePoint[];
+  overhead_lines: OverheadLineItem[];
+  harvests: HarvestEventItem[];
+}
+
+export interface ScfTrancheItem {
+  id: number;
+  sequence: number;
+  name: string;
+  milestone_doc: number;
+  amount: number;
+  state: "locked" | "eligible" | "disbursed" | "held" | "cancelled";
+  hold_reason: string;
+  disbursed_date: string;
+  move_name: string;
+}
+
+export interface ScfWaterfallMove {
+  move_name: string;
+  date: string;
+  ref: string;
+  escrow_total: number;
+  principal_repaid: number;
+  margin_repaid: number;
+  farm_residual: number;
+}
+
+export interface ScfFacilityItem {
+  id: number;
+  name: string;
+  pond_code: string;
+  cycle_name: string;
+  cycle_state: string;
+  doc_days: number;
+  lender_name: string;
+  limit_amount: number;
+  margin_rate_annual: number;
+  target_efcr_max: number;
+  total_disbursed: number;
+  principal_outstanding: number;
+  margin_outstanding: number;
+  total_outstanding: number;
+  health: "green" | "amber" | "red";
+  state: "draft" | "active" | "settled" | "defaulted";
+  tranches: ScfTrancheItem[];
+  waterfall_moves: ScfWaterfallMove[];
+}
+
+export interface ScfFacilitiesResponse {
+  facilities: ScfFacilityItem[];
+}
+
+export interface WaWebhookPayload {
+  phone: string;
+  text: string;
+  message_id?: string;
+}
+
+export interface WaWebhookResponse {
+  status: "processed" | "rejected" | "duplicate" | "error" | "unauthorized";
+  message: string;
+  record_id?: number;
+  log_id?: number | false;
+  log_name?: string;
+  wip_amount?: number;
+  move_refs?: string[];
+  harvest_id?: number | false;
+  harvest_name?: string;
+  harvest_state?: string;
+  alert_id?: number | false;
+  alert_name?: string;
+  alert_severity?: string;
+  alert_description?: string;
+}
+
+export function formatIDR(value: number | undefined | null): string {
+  const num = Number(value || 0);
+  return `Rp ${Math.round(num).toLocaleString("id-ID")}`;
+}
+
+export function useAquaDashboard() {
+  return useQuery<AquaDashboardResponse>({
+    queryKey: ["aqua-dashboard"],
+    queryFn: () => apiFetch<AquaDashboardResponse>("/api/v1/aqua/dashboard"),
+    refetchInterval: 15000,
+  });
+}
+
+export function usePondLedger(pondCode: string | null) {
+  return useQuery<PondLedgerResponse>({
+    queryKey: ["aqua-ledger", pondCode],
+    queryFn: () => apiFetch<PondLedgerResponse>(`/api/v1/aqua/pond/${encodeURIComponent(pondCode!)}/ledger`),
+    enabled: Boolean(pondCode),
+  });
+}
+
+export function useScfFacilities() {
+  return useQuery<ScfFacilitiesResponse>({
+    queryKey: ["aqua-scf"],
+    queryFn: () => apiFetch<ScfFacilitiesResponse>("/api/v1/aqua/scf/facilities"),
+    refetchInterval: 15000,
+  });
+}
+
+export function useSendWaCommand() {
+  const queryClient = useQueryClient();
+  return useMutation<WaWebhookResponse, Error, WaWebhookPayload>({
+    mutationFn: (payload) =>
+      apiFetch<WaWebhookResponse>("/api/v1/aqua/wa-webhook", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["aqua-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["aqua-ledger"] });
+      queryClient.invalidateQueries({ queryKey: ["aqua-scf"] });
+    },
+  });
+}

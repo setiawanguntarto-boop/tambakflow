@@ -1,103 +1,241 @@
-import { useState, useEffect } from "react";
-import { ArrowLeft, Send, Smile } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { ArrowLeft, Send, Smile, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Logo } from "@/components/Brand/Logo";
+import { formatIDR, useSendWaCommand, WaWebhookResponse } from "@/lib/odooClient";
+
+interface ChatMessage {
+  id: string;
+  type: "received" | "sent";
+  text: string;
+  time: string;
+  meta?: WaWebhookResponse;
+}
+
+const PRESET_COMMANDS = [
+  {
+    label: "Feed POND-A1 (48kg)",
+    cmd: "PAKAN POND-A1 48KG ANCO 80 DO 5.4 MATI 12",
+  },
+  {
+    label: "Sample POND-A2",
+    cmd: "SAMPLING POND-A2 ABW 11.5",
+  },
+  {
+    label: "Draft Harvest A1",
+    cmd: "PANEN POND-A1 PARSIAL 1200 SIZE 55 HARGA 72000",
+  },
+  {
+    label: "Test Closed Guard A4",
+    cmd: "PAKAN POND-A4 50KG ANCO 5 DO 5.0 MATI 0",
+  },
+];
+
+function nowHHMM(): string {
+  const d = new Date();
+  return d.toTimeString().slice(0, 5);
+}
+
 const WhatsAppMockup = () => {
-  const [currentMessageIndex, setCurrentMessageIndex] = useState(0);
-  const messages = [{
-    type: "received",
-    text: "Selamat pagi! Mau lapor untuk tambak mana?\n1. Tambak Mutiara - A1\n2. Jaya Makmur - A2\n3. Bintang Timur - B1",
-    time: "08:01"
-  }, {
-    type: "sent",
-    text: "2",
-    time: "08:01"
-  }, {
-    type: "received",
-    text: "Tambak A2. Silakan isi data:\n1. pH Pagi:\n2. Pakan (kg):\n3. Salinitas (ppt):\n4. Kecerahan (cm):\n5. Catatan:",
-    time: "08:02"
-  }, {
-    type: "sent",
-    text: "1. 6.9\n2. 18\n3. 25\n4. 30\n5. Nafsu makan udang sedikit menurun, air agak keruh.",
-    time: "08:05"
-  }, {
-    type: "received",
-    text: "Oke, data diterima. Terima kasih! Laporan untuk Jaya Makmur - A2 telah diperbarui di dasbor.",
-    time: "08:06"
-  }];
+  const [input, setInput] = useState("PAKAN POND-A1 48KG ANCO 80 DO 5.4 MATI 12");
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: "welcome-1",
+      type: "received",
+      text:
+        "Shrimp Open Ledger Bot connected to Odoo 19 CE (SITE-NORTH-01).\n\n" +
+        "Send a field command (PAKAN, SAMPLING, PREP, TEBAR, PANEN) to post live PSAK 69 WIP journals.",
+      time: nowHHMM(),
+    },
+  ]);
+
+  const chatRef = useRef<HTMLDivElement>(null);
+  const sendWa = useSendWaCommand();
+
   useEffect(() => {
-    if (currentMessageIndex < messages.length) {
-      const timer = setTimeout(() => {
-        setCurrentMessageIndex(prev => prev + 1);
-      }, 2000);
-      return () => clearTimeout(timer);
+    if (chatRef.current) {
+      chatRef.current.scrollTop = chatRef.current.scrollHeight;
     }
-  }, [currentMessageIndex, messages.length]);
-  return <div className="bg-card rounded-2xl shadow-lg p-6 sticky top-8">
-      <div className="text-center mb-6">
-        <h2 className="text-xl font-bold text-foreground mb-2">Sisi Teknisi Lapangan (Ponsel)</h2>
-        <p className="text-sm text-muted-foreground">
-          Teknisi melaporkan data harian untuk tambak <span className="font-bold text-destructive">Jaya Makmur - A2</span> via WhatsApp.
+  }, [messages]);
+
+  const handleSend = async (customText?: string) => {
+    const text = (customText ?? input).trim();
+    if (!text || sendWa.isPending) return;
+
+    const sentMsg: ChatMessage = {
+      id: `sent-${Date.now()}`,
+      type: "sent",
+      text,
+      time: nowHHMM(),
+    };
+    setMessages((prev) => [...prev, sentMsg]);
+    if (!customText) setInput("");
+
+    try {
+      const resp = await sendWa.mutateAsync({
+        phone: "6281200000001",
+        text,
+        message_id: `ui-sim-${Date.now()}`,
+      });
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `bot-${Date.now()}`,
+          type: "received",
+          text: resp.message,
+          time: nowHHMM(),
+          meta: resp,
+        },
+      ]);
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          type: "received",
+          text: `Connection error: ${err instanceof Error ? err.message : "Failed to reach Odoo"}`,
+          time: nowHHMM(),
+        },
+      ]);
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sticky top-24">
+      <div className="mb-4">
+        <h2 className="text-lg font-bold text-slate-900">Field Technician (WhatsApp Live)</h2>
+        <p className="text-xs text-slate-500 mt-0.5">
+          Posts directly to <code className="bg-slate-100 px-1 rounded">/api/v1/aqua/wa-webhook</code> &amp; updates Odoo 19 WIP journals in real time.
         </p>
       </div>
 
-      <div className="w-full max-w-sm mx-auto h-[700px] bg-white rounded-[2.5rem] p-1 border-2 border-gray-800 shadow-[0_0_0_2px_#000,0_0_0_6px_#333,0_20px_40px_rgba(0,0,0,0.4)] flex flex-col relative overflow-hidden" style={{
-      background: 'linear-gradient(145deg, #1f1f1f 0%, #2d2d2d 50%, #1a1a1a 100%)'
-    }}>
-        {/* Phone bezel and notch */}
-        
-        <div className="absolute top-4 right-4 w-2 h-2 bg-gray-600 rounded-full z-20"></div>
-        
-        {/* Screen content */}
-        <div className="bg-white rounded-[2.2rem] flex-1 flex flex-col overflow-hidden m-1">
-        
-        {/* Header */}
-        <div className="bg-[#075E54] p-3 flex items-center shadow-md flex-shrink-0 rounded-t-[2rem]">
-          <ArrowLeft className="w-5 h-5 text-muted-foreground" />
-          <div className="w-10 h-10 rounded-full bg-white border-2 border-white mx-3 flex items-center justify-center overflow-hidden">
-            <Logo />
-          </div>
-          <div>
-            <div className="font-bold text-white">Tambakflow</div>
-            <div className="text-success text-xs font-semibold">online</div>
-          </div>
-        </div>
+      {/* Quick Preset Chips */}
+      <div className="flex flex-wrap gap-1.5 mb-4">
+        {PRESET_COMMANDS.map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            onClick={() => setInput(p.cmd)}
+            className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-slate-200 transition-colors"
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
 
-        {/* Chat Area */}
-        <div className="flex-1 p-3 overflow-y-auto flex flex-col gap-2 my-2 -mx-2" style={{
-          background: "linear-gradient(to bottom, #e5ddd5 0%, #d2d0ce 100%)",
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='m36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
-        }}>
-          <div className="self-center text-xs bg-info/20 text-info px-2 py-1 rounded-full shadow-sm">
-            Hari ini
+      {/* Phone Frame */}
+      <div
+        className="w-full h-[560px] bg-white rounded-[2.2rem] p-1 border-2 border-slate-800 shadow-xl flex flex-col relative overflow-hidden"
+        style={{ background: "linear-gradient(145deg, #1f2937 0%, #111827 100%)" }}
+      >
+        <div className="bg-white rounded-[1.95rem] flex-1 flex flex-col overflow-hidden m-0.5">
+          {/* WhatsApp Header */}
+          <div className="bg-[#075E54] px-3 py-2.5 flex items-center shadow-sm flex-shrink-0">
+            <ArrowLeft className="w-4 h-4 text-white/80" />
+            <div className="w-9 h-9 rounded-full bg-white mx-2.5 flex items-center justify-center overflow-hidden">
+              <Logo />
+            </div>
+            <div>
+              <div className="font-bold text-white text-sm leading-tight">Shrimp Open Ledger</div>
+              <div className="text-emerald-300 text-[11px] font-medium">online · Odoo 19 CE</div>
+            </div>
           </div>
 
-          {messages.slice(0, currentMessageIndex).map((message, index) => <div key={index} className={`max-w-[85%] p-2 rounded-lg text-sm animate-in slide-in-from-bottom-2 duration-500 ${message.type === "sent" ? "bg-whatsapp-sent self-end" : "bg-whatsapp-bubble self-start shadow-sm"}`}>
-              <span className="break-words whitespace-pre-line">
-                {message.text.includes("6.9") ? message.text.split("6.9").map((part, i) => <span key={i}>
-                      {part}
-                      {i === 0 && <span className="font-bold text-destructive">6.9</span>}
-                    </span>) : message.text.includes("Jaya Makmur - A2") ? message.text.split("Jaya Makmur - A2").map((part, i) => <span key={i}>
-                      {part}
-                      {i === 0 && <span className="font-bold">Jaya Makmur - A2</span>}
-                    </span>) : message.text}
-              </span>
-              <div className="text-[0.65rem] text-muted-foreground mt-1 text-right">
-                {message.time}
+          {/* Chat Feed */}
+          <div
+            ref={chatRef}
+            className="flex-1 p-3 overflow-y-auto flex flex-col gap-2.5"
+            style={{ backgroundColor: "#e5ddd5" }}
+          >
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`max-w-[90%] px-3 py-2 rounded-xl text-xs leading-relaxed shadow-sm ${
+                  msg.type === "sent"
+                    ? "bg-[#dcf8c6] text-slate-900 self-end rounded-tr-none"
+                    : "bg-white text-slate-800 self-start rounded-tl-none"
+                }`}
+              >
+                <div className="whitespace-pre-line break-words">{msg.text}</div>
+
+                {/* Live Accounting / Alert Proof Badge */}
+                {msg.meta && msg.meta.status === "processed" && (
+                  <div className="mt-2 pt-1.5 border-t border-slate-200/80 space-y-1 text-[11px]">
+                    {msg.meta.log_name && (
+                      <div className="flex items-center gap-1 text-emerald-700 font-semibold">
+                        <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+                        <span>{msg.meta.log_name} · Validated</span>
+                      </div>
+                    )}
+                    {typeof msg.meta.wip_amount === "number" && msg.meta.wip_amount > 0 && (
+                      <div className="text-slate-600">
+                        Dr <span className="font-mono font-semibold">11510 WIP</span> / Cr{" "}
+                        <span className="font-mono font-semibold">11410</span>:{" "}
+                        <span className="font-bold text-slate-900">{formatIDR(msg.meta.wip_amount)}</span>
+                      </div>
+                    )}
+                    {msg.meta.move_refs && msg.meta.move_refs.length > 0 && (
+                      <div className="font-mono text-[10px] text-slate-500">
+                        Move: {msg.meta.move_refs.join(", ")}
+                      </div>
+                    )}
+                    {msg.meta.harvest_name && (
+                      <div className="text-amber-700 font-medium">
+                        Draft Harvest {msg.meta.harvest_name} (awaiting supervisor post)
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {msg.meta && (msg.meta.status === "rejected" || msg.meta.alert_name) && (
+                  <div className="mt-2 pt-1.5 border-t border-red-200 flex items-start gap-1.5 text-[11px] text-red-700 font-medium">
+                    <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                    <span>
+                      {msg.meta.alert_name
+                        ? `Alert ${msg.meta.alert_name} (${msg.meta.alert_severity?.toUpperCase()})`
+                        : "Rejected by Guard"}
+                    </span>
+                  </div>
+                )}
+
+                <div className="text-[10px] text-slate-400 mt-1 text-right">{msg.time}</div>
               </div>
-            </div>)}
-        </div>
-
-        {/* Input Area */}
-        <div className="p-3 bg-[#f0f0f0] flex items-center flex-shrink-0 rounded-b-[2rem] border-t border-gray-200">
-          <Smile className="w-6 h-6 text-gray-500" />
-          <input type="text" placeholder="Ketik pesan..." className="flex-1 mx-2 px-4 py-2 bg-white border border-gray-300 rounded-full text-sm" disabled />
-          <div className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center">
-            <Send className="w-4 h-4" />
+            ))}
           </div>
-        </div>
-        
+
+          {/* Live Input Bar */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSend();
+            }}
+            className="p-2.5 bg-[#f0f0f0] flex items-center gap-2 border-t border-slate-200"
+          >
+            <Smile className="w-5 h-5 text-slate-400 flex-shrink-0" />
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="PAKAN POND-A1 48KG ANCO 80..."
+              disabled={sendWa.isPending}
+              className="flex-1 px-3 py-1.5 bg-white border border-slate-300 rounded-full text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <button
+              type="submit"
+              disabled={sendWa.isPending || !input.trim()}
+              aria-label="Send WhatsApp command"
+              className="w-8 h-8 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] disabled:opacity-50 text-white flex items-center justify-center flex-shrink-0 transition-colors"
+            >
+              {sendWa.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Send className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </form>
         </div>
       </div>
-    </div>;
+    </div>
+  );
 };
+
 export default WhatsAppMockup;

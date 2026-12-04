@@ -1,133 +1,195 @@
 import { useState } from "react";
-import { BarChart3, ArrowLeft } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Landmark, Layers, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PondCard from "./PondCard";
 import PhChart from "./PhChart";
 import LogbookTable from "./LogbookTable";
+import ScfFacilitiesPanel from "./ScfFacilitiesPanel";
+import { formatIDR, useAquaDashboard, usePondLedger } from "@/lib/odooClient";
 
 const DashboardMain = () => {
-  const [currentView, setCurrentView] = useState<"summary" | "detail">("summary");
-  const [selectedPond, setSelectedPond] = useState<string>("");
+  const [selectedPondCode, setSelectedPondCode] = useState<string | null>(null);
+  const { data: dashboard, isLoading, error, refetch, isFetching } = useAquaDashboard();
+  const { data: ledger, isLoading: ledgerLoading } = usePondLedger(selectedPondCode);
 
-  const ponds = [
-    {
-      name: "Tambak Mutiara - A1",
-      status: "stable" as const,
-      doc: 75,
-      sr: 95.0,
-      abw: 15.1,
-      fcr: 1.45
-    },
-    {
-      name: "Jaya Makmur - A2",
-      status: "attention" as const,
-      doc: 42,
-      sr: 92.3,
-      abw: 8.7,
-      phMorning: 6.9
-    },
-    {
-      name: "Bintang Timur - B1",
-      status: "stable" as const,
-      doc: 55,
-      sr: 94.2,
-      abw: 12.3,
-      fcr: 1.51
-    }
-  ];
-
-  const handleViewDetail = (pondName: string) => {
-    setSelectedPond(pondName);
-    setCurrentView("detail");
-  };
-
-  const handleBackToSummary = () => {
-    setCurrentView("summary");
-    setSelectedPond("");
-  };
-
-  if (currentView === "detail") {
+  if (isLoading) {
     return (
-      <div className="space-y-6">
-        {/* Back Button */}
-        <Button
-          variant="ghost"
-          onClick={handleBackToSummary}
-          className="text-primary hover:text-primary hover:bg-primary/10"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Kembali ke Rangkuman
-        </Button>
-
-        {/* Detail Header */}
-        <div>
-          <h2 className="text-3xl font-bold text-foreground mb-6">
-            Detail Riwayat <span className="text-primary">{selectedPond}</span>
-          </h2>
-        </div>
-
-        {/* Status Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-card p-6 rounded-lg shadow-md">
-            <h4 className="text-sm font-bold text-muted-foreground mb-3">Status Siklus</h4>
-            <div className="space-y-2 text-sm">
-              <p><span className="font-semibold">Umur:</span> 42 Hari</p>
-              <p><span className="font-semibold">Populasi Awal:</span> 8.000 Ekor</p>
-              <p><span className="font-semibold">Deplesi:</span> 620 Ekor (7.75%)</p>
-              <p><span className="font-semibold">SR:</span> 92.25 %</p>
-              <p><span className="font-semibold">Populasi Kini:</span> 7.380 Ekor</p>
-            </div>
-          </div>
-
-          <div className="bg-card p-6 rounded-lg shadow-md">
-            <h4 className="text-sm font-bold text-muted-foreground mb-3">Performa Panen</h4>
-            <div className="space-y-2 text-sm">
-              <p><span className="font-semibold">Total Pakan:</span> 550 kg</p>
-              <p><span className="font-semibold">ABW:</span> 8.7 gr</p>
-              <p><span className="font-semibold">Estimasi Biomassa:</span> 64.2 kg</p>
-            </div>
-          </div>
-
-          <div className="bg-info/10 p-6 rounded-lg shadow-md">
-            <h4 className="text-sm font-bold text-info mb-3">Indikator Kunci</h4>
-            <div className="space-y-2 text-sm">
-              <p className="text-info"><span className="font-semibold">FCR:</span> 1.62</p>
-              <p className="text-info"><span className="font-semibold">IP:</span> 320</p>
-            </div>
-          </div>
-        </div>
-
-        {/* pH Chart */}
-        <PhChart />
-
-        {/* Logbook Table */}
-        <LogbookTable />
+      <div className="py-16 text-center text-sm text-slate-500">
+        Connecting to Odoo 19 CE Open Ledger (`http://localhost:8079`)...
       </div>
     );
   }
 
+  if (error || !dashboard) {
+    return (
+      <div className="p-6 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700 space-y-2">
+        <div className="font-bold">Cannot reach Odoo 19 CE API</div>
+        <div>{error instanceof Error ? error.message : "Unexpected error loading dashboard."}</div>
+        <Button size="sm" variant="outline" onClick={() => refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  // Pond Detail View (PSAK 69 WIP Ledger + Recharts Chart + Overhead & Harvest HPP)
+  if (selectedPondCode) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setSelectedPondCode(null)}
+            className="text-slate-700 hover:text-emerald-700"
+          >
+            <ArrowLeft className="w-4 h-4 mr-1.5" />
+            Back to Control Tower
+          </Button>
+          <span className="text-xs font-mono text-slate-500">
+            {ledger?.pond.cycle_name || selectedPondCode}
+          </span>
+        </div>
+
+        {ledgerLoading || !ledger ? (
+          <div className="py-12 text-center text-sm text-slate-500">
+            Loading live PSAK 69 journal lines for {selectedPondCode}...
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h2 className="text-2xl font-extrabold text-slate-900">
+                  {ledger.pond.code} — PSAK 69 Biological Asset Ledger
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {ledger.pond.name} · {ledger.pond.area_m2.toLocaleString("id-ID")} m² · DOC {ledger.pond.doc_days}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="text-[11px] uppercase text-slate-500 font-semibold">WIP Valuation (11510)</div>
+                <div className="text-lg font-extrabold text-emerald-700 mt-1">
+                  {formatIDR(ledger.pond.wip_valuation_idr)}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="text-[11px] uppercase text-slate-500 font-semibold">All-in HPP / kg</div>
+                <div className="text-lg font-extrabold text-slate-900 mt-1">
+                  {ledger.pond.hpp_per_kg > 0 ? formatIDR(ledger.pond.hpp_per_kg) : "—"}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="text-[11px] uppercase text-slate-500 font-semibold">eFCR / ABW</div>
+                <div className="text-lg font-extrabold text-slate-900 mt-1">
+                  {ledger.pond.efcr > 0 ? ledger.pond.efcr.toFixed(2) : "—"} · {ledger.pond.est_abw_gr}g
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="text-[11px] uppercase text-slate-500 font-semibold">Projected Harvest Value</div>
+                <div className="text-lg font-extrabold text-blue-700 mt-1">
+                  {formatIDR(ledger.pond.projected_harvest_value_idr)}
+                </div>
+              </div>
+            </div>
+
+            <PhChart timeline={ledger.wip_timeline} pondCode={ledger.pond.code} />
+
+            <LogbookTable
+              journalLines={ledger.journal_lines}
+              overheadLines={ledger.overhead_lines}
+              harvests={ledger.harvests}
+            />
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const { kpis, ponds } = dashboard;
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground mb-2">Rangkuman Siklus Tambak</h2>
-        <p className="text-muted-foreground">Monitor semua tambak dan siklus produksi dalam satu dashboard</p>
+      {/* Header + Refresh */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900">
+            {dashboard.site_name} ({dashboard.site_code})
+          </h2>
+          <p className="text-xs text-slate-500">
+            Live biological WIP, All-in HPP/kg, anomaly guards &amp; SCF credit governance from Odoo 19 CE
+          </p>
+        </div>
+        <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isFetching}>
+          <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isFetching ? "animate-spin" : ""}`} />
+          Sync Odoo
+        </Button>
       </div>
 
-      <div className="space-y-6">
-        {ponds.map((pond, index) => (
-          <PondCard
-            key={index}
-            name={pond.name}
-            status={pond.status}
-            doc={pond.doc}
-            sr={pond.sr}
-            abw={pond.abw}
-            fcr={pond.fcr}
-            phMorning={pond.phMorning}
-            onViewDetail={handleViewDetail}
-          />
-        ))}
+      {/* Top KPI Bar */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-500">Total Biological WIP (11510)</div>
+          <div className="text-lg font-extrabold text-emerald-700 mt-1">{formatIDR(kpis.total_wip_idr)}</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">
+            {kpis.active_ponds} active / {kpis.total_ponds} ponds
+          </div>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-500">Avg All-in HPP / kg</div>
+          <div className="text-lg font-extrabold text-slate-900 mt-1">{formatIDR(kpis.avg_hpp_per_kg)}</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">Feed + PL + Area×DPP Overhead</div>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-500">Active Anomaly Alerts</div>
+          <div
+            className={`text-lg font-extrabold mt-1 flex items-center gap-1.5 ${
+              kpis.critical_alerts_count > 0 ? "text-red-600" : "text-emerald-700"
+            }`}
+          >
+            {kpis.critical_alerts_count > 0 && <AlertTriangle className="w-4 h-4" />}
+            {kpis.active_alerts_count}
+            {kpis.critical_alerts_count > 0 && (
+              <span className="text-xs font-semibold">({kpis.critical_alerts_count} critical)</span>
+            )}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-0.5">48h Feed-Drop &amp; eFCR Guards</div>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <div className="text-[11px] uppercase font-semibold text-slate-500">SCF Disbursed / Held</div>
+          <div className="text-lg font-extrabold text-slate-900 mt-1">{formatIDR(kpis.scf_disbursed_idr)}</div>
+          <div className="text-[11px] text-red-600 font-semibold mt-0.5">
+            {kpis.scf_held_idr > 0 ? `Held: ${formatIDR(kpis.scf_held_idr)}` : "All tranches healthy"}
+          </div>
+        </div>
       </div>
+
+      {/* Tabs: Pond Control Tower vs SCF Tranches */}
+      <Tabs defaultValue="ponds" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 max-w-md">
+          <TabsTrigger value="ponds" className="gap-1.5">
+            <Layers className="w-4 h-4" />
+            Pond Control Tower ({ponds.length})
+          </TabsTrigger>
+          <TabsTrigger value="scf" className="gap-1.5">
+            <Landmark className="w-4 h-4" />
+            SCF Tranches &amp; Waterfall
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="ponds" className="mt-4 space-y-4">
+          {ponds.map((pond) => (
+            <PondCard key={pond.id} pond={pond} onViewDetail={(code) => setSelectedPondCode(code)} />
+          ))}
+        </TabsContent>
+
+        <TabsContent value="scf" className="mt-4">
+          <ScfFacilitiesPanel />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };

@@ -171,6 +171,9 @@ export interface ScfTrancheItem {
   name: string;
   milestone_doc: number;
   amount: number;
+  disbursement_mode?: "sapronak_input" | "supplier_ap" | "cash";
+  supplier_name?: string;
+  input_qty?: number;
   state: "locked" | "eligible" | "disbursed" | "held" | "cancelled";
   hold_reason: string;
   disbursed_date: string;
@@ -182,6 +185,7 @@ export interface ScfWaterfallMove {
   date: string;
   ref: string;
   escrow_total: number;
+  claim_deducted?: number;
   principal_repaid: number;
   margin_repaid: number;
   farm_residual: number;
@@ -195,7 +199,15 @@ export interface ScfFacilityItem {
   cycle_state: string;
   doc_days: number;
   lender_name: string;
+  offtaker_name?: string;
   limit_amount: number;
+  recommended_limit_idr?: number;
+  credit_score?: number;
+  credit_grade?: "A" | "B" | "C" | "D";
+  wip_valuation_idr?: number;
+  biological_ltv_pct?: number;
+  max_ltv_pct?: number;
+  ltv_status?: "green" | "amber" | "red";
   margin_rate_annual: number;
   target_efcr_max: number;
   total_disbursed: number;

@@ -47,7 +47,7 @@ const ScfFacilitiesPanel = () => {
           >
             <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Landmark className="w-4 h-4 text-slate-600" />
                   <span className="font-bold text-base text-slate-900">
                     {fac.pond_code} · {fac.name}
@@ -55,9 +55,29 @@ const ScfFacilitiesPanel = () => {
                   <Badge variant="outline" className="font-mono text-[11px]">
                     {fac.lender_name}
                   </Badge>
+                  {fac.offtaker_name && (
+                    <Badge variant="outline" className="font-mono text-[11px] border-sky-200 bg-sky-50 text-sky-700">
+                      Offtaker: {fac.offtaker_name}
+                    </Badge>
+                  )}
+                  {typeof fac.credit_score === "number" && (
+                    <Badge
+                      variant="outline"
+                      className={`font-mono text-[11px] ${
+                        fac.credit_grade === "A" || fac.credit_grade === "B"
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : fac.credit_grade === "C"
+                          ? "border-amber-200 bg-amber-50 text-amber-700"
+                          : "border-red-200 bg-red-50 text-red-700"
+                      }`}
+                    >
+                      Score {fac.credit_score}/100 (Grade {fac.credit_grade})
+                    </Badge>
+                  )}
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Cycle {fac.cycle_name} (DOC {fac.doc_days}) · Limit {formatIDR(fac.limit_amount)} · Margin {fac.margin_rate_annual}% p.a. · Max eFCR {fac.target_efcr_max}
+                  Cycle {fac.cycle_name} (DOC {fac.doc_days}) · Limit {formatIDR(fac.limit_amount)}
+                  {fac.recommended_limit_idr ? ` (Auto-Rec ${formatIDR(fac.recommended_limit_idr)})` : ""} · Margin {fac.margin_rate_annual}% p.a. · Max eFCR {fac.target_efcr_max}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -76,8 +96,8 @@ const ScfFacilitiesPanel = () => {
               </div>
             </div>
 
-            {/* Balance Summary */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pb-4 border-b border-slate-200/80 text-xs">
+            {/* Balance & Dynamic Borrowing Base (Biological LTV) Summary */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pb-4 border-b border-slate-200/80 text-xs">
               <div>
                 <div className="text-slate-500">Total Disbursed</div>
                 <div className="font-bold text-sm text-slate-900">{formatIDR(fac.total_disbursed)}</div>
@@ -91,8 +111,36 @@ const ScfFacilitiesPanel = () => {
                 <div className="font-bold text-sm text-slate-900">{formatIDR(fac.margin_outstanding)}</div>
               </div>
               <div>
-                <div className="text-slate-500">Total Liability</div>
-                <div className="font-bold text-sm text-slate-900">{formatIDR(fac.total_outstanding)}</div>
+                <div className="text-slate-500">Biological WIP (11510)</div>
+                <div className="font-bold text-sm text-slate-900">{formatIDR(fac.wip_valuation_idr)}</div>
+              </div>
+              <div>
+                <div className="text-slate-500">Biological LTV %</div>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span
+                    className={`font-mono font-bold text-sm ${
+                      fac.ltv_status === "red"
+                        ? "text-red-600"
+                        : fac.ltv_status === "amber"
+                        ? "text-amber-600"
+                        : "text-emerald-700"
+                    }`}
+                  >
+                    {(fac.biological_ltv_pct ?? 0).toFixed(1)}%
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className={`text-[10px] px-1.5 py-0 ${
+                      fac.ltv_status === "red"
+                        ? "border-red-300 bg-red-50 text-red-700"
+                        : fac.ltv_status === "amber"
+                        ? "border-amber-300 bg-amber-50 text-amber-700"
+                        : "border-emerald-300 bg-emerald-50 text-emerald-700"
+                    }`}
+                  >
+                    {fac.ltv_status === "red" ? "FREEZE" : fac.ltv_status === "amber" ? "WATCH" : "OK"}
+                  </Badge>
+                </div>
               </div>
             </div>
 
@@ -128,6 +176,8 @@ const ScfFacilitiesPanel = () => {
                     <div className="font-mono font-bold text-slate-800">{formatIDR(tr.amount)}</div>
                     <div className="text-[11px] text-slate-500 mt-0.5">
                       Milestone: DOC {tr.milestone_doc}
+                      {tr.disbursement_mode === "sapronak_input" ? " · Sapronak 11410" : tr.disbursement_mode === "supplier_ap" ? " · Vendor AP" : " · Cash"}
+                      {tr.input_qty ? ` (${tr.input_qty.toLocaleString("id-ID")} kg)` : ""}
                       {tr.disbursed_date ? ` · Disbursed ${tr.disbursed_date}` : ""}
                     </div>
                     {tr.state === "held" && tr.hold_reason && (
@@ -163,11 +213,15 @@ const ScfFacilitiesPanel = () => {
                 {fac.waterfall_moves.map((wf) => (
                   <div
                     key={wf.move_name}
-                    className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-white rounded-lg border border-emerald-200 p-3 text-xs"
+                    className="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-white rounded-lg border border-emerald-200 p-3 text-xs"
                   >
                     <div>
                       <div className="text-slate-500">Escrow In (11120)</div>
                       <div className="font-mono font-bold text-slate-900">{formatIDR(wf.escrow_total)}</div>
+                    </div>
+                    <div>
+                      <div className="text-slate-500">0. Quality Claim (41190)</div>
+                      <div className="font-mono font-bold text-amber-700">{formatIDR(wf.claim_deducted || 0)}</div>
                     </div>
                     <div>
                       <div className="text-slate-500">1. Principal (21120)</div>

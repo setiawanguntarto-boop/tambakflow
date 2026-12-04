@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { AlertTriangle, ArrowLeft, Landmark, Layers, RefreshCw } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, Landmark, Layers, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PondCard from "./PondCard";
 import PhChart from "./PhChart";
 import LogbookTable from "./LogbookTable";
 import ScfFacilitiesPanel from "./ScfFacilitiesPanel";
+import LenderMarketplacePanel from "./LenderMarketplacePanel";
 import { formatIDR, IS_API_KEY_CONFIGURED, useAquaDashboard, usePondLedger } from "@/lib/odooClient";
 
 const DashboardMain = () => {
@@ -184,9 +185,9 @@ const DashboardMain = () => {
         </div>
       </div>
 
-      {/* Tabs: Pond Control Tower vs SCF Tranches */}
+      {/* Tabs: Pond Control Tower vs SCF Tranches vs Lender Marketplace (Concept) */}
       <Tabs defaultValue="ponds" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 max-w-md">
+        <TabsList className="grid w-full grid-cols-3 max-w-2xl">
           <TabsTrigger value="ponds" className="gap-1.5">
             <Layers className="w-4 h-4" />
             Pond Control Tower ({ponds.length})
@@ -194,6 +195,10 @@ const DashboardMain = () => {
           <TabsTrigger value="scf" className="gap-1.5">
             <Landmark className="w-4 h-4" />
             SCF Tranches &amp; Waterfall
+          </TabsTrigger>
+          <TabsTrigger value="marketplace" className="gap-1.5">
+            <Building2 className="w-4 h-4" />
+            Lender Desk (Concept)
           </TabsTrigger>
         </TabsList>
 
@@ -205,6 +210,10 @@ const DashboardMain = () => {
 
         <TabsContent value="scf" className="mt-4">
           <ScfFacilitiesPanel />
+        </TabsContent>
+
+        <TabsContent value="marketplace" className="mt-4">
+          <LenderMarketplacePanel onInspectPond={(code) => setSelectedPondCode(code)} />
         </TabsContent>
       </Tabs>
     </div>

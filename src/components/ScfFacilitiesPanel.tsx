@@ -1,6 +1,6 @@
-import { AlertTriangle, CheckCircle2, Landmark, Lock, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Info, Landmark, Lock, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { formatIDR, useScfFacilities } from "@/lib/odooClient";
+import { formatIDR, ODOO_WEB_URL, useScfFacilities } from "@/lib/odooClient";
 
 const ScfFacilitiesPanel = () => {
   const { data, isLoading, error } = useScfFacilities();
@@ -63,6 +63,7 @@ const ScfFacilitiesPanel = () => {
                   {typeof fac.credit_score === "number" && (
                     <Badge
                       variant="outline"
+                      title="Illustrative score derived from farmer-reported inputs (eFCR, open alerts, held tranches, offtaker contract) — not a regulated credit rating."
                       className={`font-mono text-[11px] ${
                         fac.credit_grade === "A" || fac.credit_grade === "B"
                           ? "border-emerald-200 bg-emerald-50 text-emerald-700"
@@ -71,7 +72,7 @@ const ScfFacilitiesPanel = () => {
                           : "border-red-200 bg-red-50 text-red-700"
                       }`}
                     >
-                      Score {fac.credit_score}/100 (Grade {fac.credit_grade})
+                      Illustrative Grade {fac.credit_grade} ({fac.credit_score}/100)
                     </Badge>
                   )}
                 </div>
@@ -80,7 +81,16 @@ const ScfFacilitiesPanel = () => {
                   {fac.recommended_limit_idr ? ` (Auto-Rec ${formatIDR(fac.recommended_limit_idr)})` : ""} · Margin {fac.margin_rate_annual}% p.a. · Max eFCR {fac.target_efcr_max}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={`${ODOO_WEB_URL}/odoo/action-aqua_core_ledger.aqua_pond_cycle_action`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-emerald-300 hover:text-emerald-700 transition-colors"
+                >
+                  Inspect WIP Ledger in Odoo
+                  <ExternalLink className="w-3 h-3" />
+                </a>
                 <Badge
                   variant={isAtRisk ? "destructive" : "default"}
                   className={
@@ -111,11 +121,11 @@ const ScfFacilitiesPanel = () => {
                 <div className="font-bold text-sm text-slate-900">{formatIDR(fac.margin_outstanding)}</div>
               </div>
               <div>
-                <div className="text-slate-500">Biological WIP (11510)</div>
+                <div className="text-slate-500">WIP at Cost (11510)</div>
                 <div className="font-bold text-sm text-slate-900">{formatIDR(fac.wip_valuation_idr)}</div>
               </div>
               <div>
-                <div className="text-slate-500">Biological LTV %</div>
+                <div className="text-slate-500">Cost-Based LTV % (21120/11510)</div>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span
                     className={`font-mono font-bold text-sm ${
@@ -249,6 +259,17 @@ const ScfFacilitiesPanel = () => {
           No credit facilities configured in Odoo yet.
         </div>
       )}
+
+      {/* Honest Accounting & Data Integrity Disclosure */}
+      <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3.5 text-[11px] text-slate-600 flex items-start gap-2.5">
+        <Info className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
+        <div className="space-y-0.5">
+          <span className="font-semibold text-slate-700">Valuation &amp; Telemetry Disclosure:</span>{" "}
+          WIP (<code>11510</code>) is carried <strong>at accumulated cost</strong>; PSAK 69 fair value less costs to sell (FVLCTS) is recognized only at harvest.
+          Grades are <strong>illustrative</strong> (derived from live eFCR, alerts, held tranches, and offtaker linkage).
+          Field telemetry is farmer-reported via WhatsApp/Odoo; third-party supplier delivery confirmations and buyer weighbridge verification are scheduled for Phase 3.
+        </div>
+      </div>
     </div>
   );
 };

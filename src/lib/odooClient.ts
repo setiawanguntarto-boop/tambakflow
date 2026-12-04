@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 const API_BASE = (import.meta.env.VITE_ODOO_API_BASE || "").replace(/\/$/, "");
 const API_KEY = import.meta.env.VITE_AQUA_API_KEY || "aqua-dev-key-change-in-prod";
-const ODOO_DB = import.meta.env.VITE_ODOO_DB || "aqua_demo";
+const ODOO_DB = import.meta.env.VITE_ODOO_DB || "shrimp_ledger";
 export const ODOO_WEB_URL = import.meta.env.VITE_ODOO_WEB_URL || "http://localhost:8079";
 
 function buildHeaders(extra?: Record<string, string>): HeadersInit {

@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => ({
         target: "http://localhost:8079",
         changeOrigin: true,
         headers: {
-          "X-Odoo-Database": "aqua_demo",
+          "X-Odoo-Database": "shrimp_ledger",
         },
       },
     },

@@ -27,7 +27,11 @@ const Dashboard = () => {
           </div>
           <div className="flex items-center gap-3">
             <Button variant="outline" size="sm" asChild>
-              <a href={`${ODOO_WEB_URL}/odoo`} target="_blank" rel="noreferrer">
+              <a
+                href={`${ODOO_WEB_URL}/odoo/action-aqua_core_ledger.aqua_pond_cycle_action`}
+                target="_blank"
+                rel="noreferrer"
+              >
                 Open Odoo Ledger
                 <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
               </a>

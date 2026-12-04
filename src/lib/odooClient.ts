@@ -1,9 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 const API_BASE = (import.meta.env.VITE_ODOO_API_BASE || "").replace(/\/$/, "");
-const API_KEY = import.meta.env.VITE_AQUA_API_KEY || "aqua-dev-key-change-in-prod";
+// SECURITY: VITE_* env vars are bundled into client JS. Acceptable for localhost demos only;
+// for any public deployment, keep the API key behind a server-side proxy.
+const API_KEY = (import.meta.env.VITE_AQUA_API_KEY || "").trim();
 const ODOO_DB = import.meta.env.VITE_ODOO_DB || "shrimp_ledger";
 export const ODOO_WEB_URL = import.meta.env.VITE_ODOO_WEB_URL || "http://localhost:8079";
+export const IS_API_KEY_CONFIGURED = Boolean(API_KEY);
 
 function buildHeaders(extra?: Record<string, string>): HeadersInit {
   return {

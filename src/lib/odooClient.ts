@@ -6,6 +6,7 @@ const API_BASE = (import.meta.env.VITE_ODOO_API_BASE || "").replace(/\/$/, "");
 const API_KEY = (import.meta.env.VITE_AQUA_API_KEY || "").trim();
 const ODOO_DB = import.meta.env.VITE_ODOO_DB || "shrimp_ledger";
 export const ODOO_WEB_URL = import.meta.env.VITE_ODOO_WEB_URL || "http://localhost:8079";
+export const ODOO_PORTAL_URL = (import.meta.env.VITE_ODOO_PORTAL_URL || "http://127.0.0.1:8079").replace(/\/$/, "");
 const ODOO_CYCLE_LIST_URL = `${ODOO_WEB_URL}/odoo/action-aqua_core_ledger.aqua_pond_cycle_action`;
 
 export function odooCycleUrl(cycleId?: number | false): string {
@@ -248,6 +249,34 @@ export interface ScfFacilitiesResponse {
   facilities: ScfFacilityItem[];
 }
 
+export interface MarketplaceListing {
+  id: number;
+  name: string;
+  state: "published" | "funded" | "active" | "closed" | "defaulted" | string;
+  pond_code: string;
+  cycle_name: string;
+  cycle_state: string;
+  prep_day: number;
+  doc_days: number;
+  requested_amount: number;
+  pledged_amount: number;
+  remaining_amount: number;
+  lender_count: number;
+  min_ticket: number;
+  max_ticket_pct: number;
+  terms_hash: string;
+  terms_hash_short: string;
+  snapshot_schema_version: number;
+  funding_deadline: string | null;
+  has_facility: boolean;
+  portal_path: string;
+}
+
+export interface MarketplaceListingsResult {
+  listings: MarketplaceListing[];
+  marketplaceAvailable: boolean;
+}
+
 export interface WaWebhookPayload {
   phone: string;
   text: string;
@@ -300,6 +329,30 @@ export function useScfFacilities() {
   });
 }
 
+export function useMarketplaceListings() {
+  return useQuery<MarketplaceListingsResult>({
+    queryKey: ["aqua-marketplace-listings"],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/api/v1/aqua/marketplace/listings`, {
+        headers: buildHeaders(),
+      });
+      if (res.status === 404) {
+        return { listings: [], marketplaceAvailable: false };
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || `HTTP ${res.status} on /api/v1/aqua/marketplace/listings`);
+      }
+      return {
+        listings: Array.isArray(data?.listings) ? (data.listings as MarketplaceListing[]) : [],
+        marketplaceAvailable: true,
+      };
+    },
+    refetchInterval: 15000,
+    retry: false,
+  });
+}
+
 export function useSendWaCommand() {
   const queryClient = useQueryClient();
   return useMutation<WaWebhookResponse, Error, WaWebhookPayload>({
@@ -312,6 +365,7 @@ export function useSendWaCommand() {
       queryClient.invalidateQueries({ queryKey: ["aqua-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["aqua-ledger"] });
       queryClient.invalidateQueries({ queryKey: ["aqua-scf"] });
+      queryClient.invalidateQueries({ queryKey: ["aqua-marketplace-listings"] });
     },
   });
 }

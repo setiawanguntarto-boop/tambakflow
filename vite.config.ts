@@ -10,10 +10,10 @@ export default defineConfig(({ mode }) => ({
     port: 8080,
     proxy: {
       "/api/v1/aqua": {
-        target: "http://localhost:8079",
+        target: process.env.VITE_ODOO_PROXY_TARGET || "http://localhost:8079",
         changeOrigin: true,
         headers: {
-          "X-Odoo-Database": "shrimp_ledger",
+          "X-Odoo-Database": process.env.VITE_ODOO_DB || "shrimp_ledger",
         },
       },
     },

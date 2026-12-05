@@ -12,11 +12,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import CostLtvCell from "@/components/scf/CostLtvCell";
 import IllustrativeGradeBadge from "@/components/scf/IllustrativeGradeBadge";
+import ListingCard from "@/components/scf/ListingCard";
 import TelemetryFootnote from "@/components/scf/TelemetryFootnote";
 import {
   formatIDR,
   odooCycleUrl,
   useAquaDashboard,
+  useMarketplaceListings,
   useScfFacilities,
 } from "@/lib/odooClient";
 
@@ -27,6 +29,7 @@ interface LenderMarketplacePanelProps {
 const LenderMarketplacePanel = ({ onInspectPond }: LenderMarketplacePanelProps) => {
   const { data: dashboard } = useAquaDashboard();
   const { data: scfData, isLoading, error } = useScfFacilities();
+  const { data: listingsData, isLoading: listingsLoading } = useMarketplaceListings();
 
   if (isLoading) {
     return (
@@ -46,9 +49,11 @@ const LenderMarketplacePanel = ({ onInspectPond }: LenderMarketplacePanelProps) 
 
   const facilities = scfData?.facilities || [];
   const pondsByCode = new Map((dashboard?.ponds || []).map((p) => [p.code, p]));
+  const listings = listingsData?.listings || [];
+  const marketplaceAvailable = listingsData?.marketplaceAvailable ?? true;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Read-Only Showcase Banner */}
       <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 flex items-start gap-3">
         <Info className="w-5 h-5 text-sky-600 flex-shrink-0 mt-0.5" />
@@ -58,18 +63,45 @@ const LenderMarketplacePanel = ({ onInspectPond }: LenderMarketplacePanelProps) 
               Lender Discovery &amp; Surveillance Desk
             </span>
             <Badge variant="outline" className="border-sky-300 bg-white text-sky-800 text-[10px] font-mono">
-              CONCEPT · READ-ONLY SHOWCASE
+              ILLUSTRATIVE · READ-ONLY SHOWCASE
             </Badge>
           </div>
           <p className="text-sky-900/90 leading-relaxed">
-            Fed live from <code>/api/v1/aqua/dashboard</code> and <code>/api/v1/aqua/scf/facilities</code> (read-only view of Odoo credit facilities).
+            Fed live from <code>/api/v1/aqua/dashboard</code>, <code>/api/v1/aqua/scf/facilities</code>, and{" "}
+            <code>/api/v1/aqua/marketplace/listings</code>. Pledges are recorded exclusively inside the authenticated Odoo Lender Portal.
           </p>
           <TelemetryFootnote variant="compact" />
         </div>
       </div>
 
-      {/* Deal Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* Open Syndications (Marketplace Listings) */}
+      <section className="space-y-3">
+        <h3 className="text-sm font-bold text-slate-900">
+          Open syndications (invitation-only pilot)
+        </h3>
+        {listingsLoading ? (
+          <p className="text-xs text-slate-500">Checking open syndications…</p>
+        ) : !marketplaceAvailable ? (
+          <p className="text-xs text-slate-500">
+            Marketplace module not installed on this ledger.
+          </p>
+        ) : listings.length === 0 ? (
+          <p className="text-xs text-slate-500">
+            No open syndication listings published right now.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {listings.map((lst) => (
+              <ListingCard key={lst.id} listing={lst} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Monitored Facilities */}
+      <section className="space-y-3">
+        <h3 className="text-sm font-bold text-slate-900">Monitored facilities</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {facilities.map((fac) => {
           const pond = pondsByCode.get(fac.pond_code);
           const heldCount = fac.tranches.filter((t) => t.state === "held").length;
@@ -244,6 +276,7 @@ const LenderMarketplacePanel = ({ onInspectPond }: LenderMarketplacePanelProps) 
           No active facilities available for lender discovery.
         </div>
       )}
+      </section>
 
       <TelemetryFootnote variant="panel" id="data-boundary" />
     </div>

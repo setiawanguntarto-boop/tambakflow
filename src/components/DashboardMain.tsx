@@ -198,7 +198,7 @@ const DashboardMain = () => {
           </TabsTrigger>
           <TabsTrigger value="marketplace" className="gap-1.5">
             <Building2 className="w-4 h-4" />
-            Lender Desk (Concept)
+            Lender Desk (Illustrative)
           </TabsTrigger>
         </TabsList>
 

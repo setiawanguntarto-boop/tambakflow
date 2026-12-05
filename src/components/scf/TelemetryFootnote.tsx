@@ -8,10 +8,10 @@ export interface TelemetryFootnoteProps {
 const TelemetryFootnote = ({ variant = "panel", id }: TelemetryFootnoteProps) => {
   if (variant === "compact") {
     return (
-      <p className="text-sky-900/90 leading-relaxed">
-        <strong>Data boundary:</strong> farm-reported telemetry (not third-party verified), WIP at accumulated cost, and illustrative grades —{" "}
+      <p className="text-sky-900/90 leading-relaxed text-xs">
+        <strong>Data boundary:</strong> farm-reported telemetry (not third-party checked), WIP at accumulated cost, and illustrative grades.{" "}
         <a href="#data-boundary" className="underline font-semibold hover:text-sky-700">
-          read full disclosure
+          Read full disclosure
         </a>
         .
       </p>
@@ -21,7 +21,7 @@ const TelemetryFootnote = ({ variant = "panel", id }: TelemetryFootnoteProps) =>
   return (
     <div
       id={id}
-      className="rounded-lg border border-slate-200 bg-slate-50/80 p-3.5 text-[11px] text-slate-600 flex items-start gap-2.5 leading-relaxed"
+      className="rounded-lg border border-slate-200 bg-slate-50/80 p-3.5 text-xs text-slate-600 flex items-start gap-2.5 leading-relaxed"
     >
       <Info className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
       <p>

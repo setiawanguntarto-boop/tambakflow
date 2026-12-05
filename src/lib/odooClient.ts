@@ -287,10 +287,12 @@ export interface WaWebhookResponse {
   status: "processed" | "rejected" | "duplicate" | "error" | "unauthorized";
   message: string;
   record_id?: number;
+  pond_code?: string;
   log_id?: number | false;
   log_name?: string;
   wip_amount?: number;
   move_refs?: string[];
+  credit_account_codes?: string[];
   harvest_id?: number | false;
   harvest_name?: string;
   harvest_state?: string;

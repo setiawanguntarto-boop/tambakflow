@@ -38,7 +38,7 @@ const IllustrativeGradeBadge = ({
         <button
           type="button"
           aria-label={`Illustrative grade ${gradeLabel}, score ${score} of 100. Not a credit rating.`}
-          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-1 ${colorClass}`}
+          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-1 ${colorClass}`}
         >
           <span>
             Illustrative Grade {gradeLabel} · {score}/100
@@ -47,17 +47,17 @@ const IllustrativeGradeBadge = ({
         </button>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs p-3 text-left text-xs space-y-2 leading-relaxed">
-        <div className="font-semibold text-slate-900">Illustrative — not a credit rating</div>
+        <div className="font-semibold text-slate-900">Illustrative: not a credit rating</div>
         <p className="text-slate-600">
           Rule-based score from farm-reported operating data. Not issued by a licensed rating agency and not an offer or recommendation to lend.
         </p>
         {pillars && pillars.length > 0 ? (
-          <table className="w-full border-collapse text-[11px]">
+          <table className="w-full border-collapse text-xs">
             <tbody>
               {pillars.map((p) => (
                 <tr key={p.key} className="border-t border-slate-200/70">
                   <td className="py-1 pr-2 text-slate-700">{p.label}</td>
-                  <td className="py-1 text-right font-mono font-semibold text-slate-900 whitespace-nowrap">
+                  <td className="py-1 text-right tabular-nums font-semibold text-slate-900 whitespace-nowrap">
                     {p.points}/{p.max}
                   </td>
                 </tr>
@@ -65,14 +65,14 @@ const IllustrativeGradeBadge = ({
             </tbody>
           </table>
         ) : (
-          <ul className="list-disc pl-4 text-[11px] text-slate-700 space-y-0.5">
+          <ul className="list-disc pl-4 text-xs text-slate-700 space-y-0.5">
             {FALLBACK_PILLAR_LABELS.map((label) => (
               <li key={label}>{label}</li>
             ))}
           </ul>
         )}
         {historyImputed && (
-          <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
             No closed-cycle history on this site yet: historical eFCR and survival use a neutral 14/20 default.
           </p>
         )}

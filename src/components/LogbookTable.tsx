@@ -44,17 +44,17 @@ const LogbookTable = ({ journalLines, overheadLines, harvests }: LogbookTablePro
                     <td className="px-4 py-2.5 text-slate-600">
                       {oh.date_from} → {oh.date_to}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono">
+                    <td className="px-4 py-2.5 text-right tabular-nums">
                       {oh.area_m2.toLocaleString("id-ID")} × {oh.dpp_days}d
                     </td>
-                    <td className="px-4 py-2.5 text-right">{oh.share_pct.toFixed(1)}%</td>
-                    <td className="px-4 py-2.5 text-right font-mono">{formatIDR(oh.bl_alloc)}</td>
-                    <td className="px-4 py-2.5 text-right font-mono">{formatIDR(oh.btl_alloc)}</td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-900">
+                    <td className="px-4 py-2.5 text-right tabular-nums">{oh.share_pct.toFixed(1)}%</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{formatIDR(oh.bl_alloc)}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{formatIDR(oh.btl_alloc)}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums font-bold text-slate-900">
                       {formatIDR(oh.total_alloc)}
                     </td>
                     <td className="px-4 py-2.5">
-                      <Badge variant={oh.is_idle ? "secondary" : "outline"} className="font-mono text-[10px]">
+                      <Badge variant={oh.is_idle ? "secondary" : "outline"} className="font-mono text-xs">
                         {oh.target_account_code} {oh.is_idle ? "(Idle)" : "(WIP)"}
                       </Badge>
                     </td>
@@ -94,18 +94,18 @@ const LogbookTable = ({ journalLines, overheadLines, harvests }: LogbookTablePro
                     <td className="px-4 py-2.5 font-mono font-semibold text-slate-800">{h.name}</td>
                     <td className="px-4 py-2.5 text-slate-600">{h.date}</td>
                     <td className="px-4 py-2.5 capitalize">{h.harvest_type}</td>
-                    <td className="px-4 py-2.5 text-right font-mono">
+                    <td className="px-4 py-2.5 text-right tabular-nums">
                       {h.harvested_kg.toLocaleString("id-ID")} kg ({h.size_count})
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-emerald-700 font-semibold">
+                    <td className="px-4 py-2.5 text-right tabular-nums text-emerald-700 font-semibold">
                       {formatIDR(h.revenue_amount)}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono">{formatIDR(h.hpp_amount)}</td>
-                    <td className="px-4 py-2.5 text-right font-mono font-bold">{formatIDR(h.hpp_per_kg)}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{formatIDR(h.hpp_amount)}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums font-bold">{formatIDR(h.hpp_per_kg)}</td>
                     <td className="px-4 py-2.5">
                       <Badge
                         variant={h.state === "posted" ? "default" : "secondary"}
-                        className={h.state === "posted" ? "bg-emerald-600 text-[10px]" : "text-[10px]"}
+                        className={h.state === "posted" ? "bg-emerald-600 text-xs" : "text-xs"}
                       >
                         {h.state.toUpperCase()} {h.invoice_name ? `· ${h.invoice_name}` : ""}
                       </Badge>
@@ -152,10 +152,10 @@ const LogbookTable = ({ journalLines, overheadLines, harvests }: LogbookTablePro
                   <td className="px-4 py-2 text-slate-700 max-w-xs truncate" title={line.label}>
                     {line.label}
                   </td>
-                  <td className="px-4 py-2 text-right font-mono text-slate-900 whitespace-nowrap">
+                  <td className="px-4 py-2 text-right tabular-nums text-slate-900 whitespace-nowrap">
                     {line.debit > 0 ? formatIDR(line.debit) : "—"}
                   </td>
-                  <td className="px-4 py-2 text-right font-mono text-slate-900 whitespace-nowrap">
+                  <td className="px-4 py-2 text-right tabular-nums text-slate-900 whitespace-nowrap">
                     {line.credit > 0 ? formatIDR(line.credit) : "—"}
                   </td>
                 </tr>

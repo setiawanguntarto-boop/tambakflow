@@ -30,9 +30,9 @@ const Dashboard = () => {
               <a
                 href={`${ODOO_WEB_URL}/odoo/action-aqua_core_ledger.aqua_pond_cycle_action`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
               >
-                Open Odoo Ledger
+                Open Pond Cycles in Odoo
                 <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
               </a>
             </Button>

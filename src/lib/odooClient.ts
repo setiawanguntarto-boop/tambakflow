@@ -6,6 +6,15 @@ const API_BASE = (import.meta.env.VITE_ODOO_API_BASE || "").replace(/\/$/, "");
 const API_KEY = (import.meta.env.VITE_AQUA_API_KEY || "").trim();
 const ODOO_DB = import.meta.env.VITE_ODOO_DB || "shrimp_ledger";
 export const ODOO_WEB_URL = import.meta.env.VITE_ODOO_WEB_URL || "http://localhost:8079";
+const ODOO_CYCLE_LIST_URL = `${ODOO_WEB_URL}/odoo/action-aqua_core_ledger.aqua_pond_cycle_action`;
+
+export function odooCycleUrl(cycleId?: number | false): string {
+  if (typeof cycleId === "number" && Number.isInteger(cycleId) && cycleId > 0) {
+    return `${ODOO_CYCLE_LIST_URL}/${cycleId}`;
+  }
+  return ODOO_CYCLE_LIST_URL;
+}
+
 export const IS_API_KEY_CONFIGURED = Boolean(API_KEY);
 
 function buildHeaders(extra?: Record<string, string>): HeadersInit {
@@ -41,6 +50,8 @@ export interface AquaAlertItem {
 
 export interface AquaPondSummary {
   id: number;
+  cycle_id?: number | false;
+  pond_id?: number | false;
   cycle_name: string;
   code: string;
   name: string;
@@ -191,9 +202,18 @@ export interface ScfWaterfallMove {
   farm_residual: number;
 }
 
+export interface CreditScorePillar {
+  key: string;
+  label: string;
+  points: number;
+  max: number;
+}
+
 export interface ScfFacilityItem {
   id: number;
   name: string;
+  cycle_id?: number | false;
+  pond_id?: number | false;
   pond_code: string;
   cycle_name: string;
   cycle_state: string;
@@ -204,8 +224,12 @@ export interface ScfFacilityItem {
   recommended_limit_idr?: number;
   credit_score?: number;
   credit_grade?: "A" | "B" | "C" | "D";
+  credit_score_pillars?: CreditScorePillar[];
+  history_imputed?: boolean;
   wip_valuation_idr?: number;
   biological_ltv_pct?: number;
+  ltv_basis?: "measured" | "settled" | "no_wip";
+  amber_ltv_pct?: number;
   max_ltv_pct?: number;
   ltv_status?: "green" | "amber" | "red";
   margin_rate_annual: number;

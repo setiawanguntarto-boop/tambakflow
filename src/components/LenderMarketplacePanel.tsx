@@ -10,9 +10,12 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import CostLtvCell from "@/components/scf/CostLtvCell";
+import IllustrativeGradeBadge from "@/components/scf/IllustrativeGradeBadge";
+import TelemetryFootnote from "@/components/scf/TelemetryFootnote";
 import {
   formatIDR,
-  ODOO_WEB_URL,
+  odooCycleUrl,
   useAquaDashboard,
   useScfFacilities,
 } from "@/lib/odooClient";
@@ -46,7 +49,7 @@ const LenderMarketplacePanel = ({ onInspectPond }: LenderMarketplacePanelProps) 
 
   return (
     <div className="space-y-5">
-      {/* Phase 0 Concept Banner */}
+      {/* Read-Only Showcase Banner */}
       <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 flex items-start gap-3">
         <Info className="w-5 h-5 text-sky-600 flex-shrink-0 mt-0.5" />
         <div className="text-xs text-sky-950 space-y-1">
@@ -59,11 +62,9 @@ const LenderMarketplacePanel = ({ onInspectPond }: LenderMarketplacePanelProps) 
             </Badge>
           </div>
           <p className="text-sky-900/90 leading-relaxed">
-            Fed live from <code>/api/v1/aqua/dashboard</code> and <code>/api/v1/aqua/scf/facilities</code> (no separate marketplace ledger yet).
-            All grades are <strong>illustrative</strong> signals derived from open critical alerts, eFCR band, held tranches, and offtaker linkage.
-            WIP (<code>11510</code>) is measured <strong>at cost</strong>; PSAK 69 FVLCTS is recognized only at harvest.
-            Field logs are farmer-reported pending Phase 3 supplier &amp; weighbridge verification.
+            Fed live from <code>/api/v1/aqua/dashboard</code> and <code>/api/v1/aqua/scf/facilities</code> (read-only view of Odoo credit facilities).
           </p>
+          <TelemetryFootnote variant="compact" />
         </div>
       </div>
 
@@ -78,6 +79,11 @@ const LenderMarketplacePanel = ({ onInspectPond }: LenderMarketplacePanelProps) 
               : 0;
           const isRed = fac.health === "red";
           const isSettled = fac.state === "settled";
+          const hasCycleLink = typeof fac.cycle_id === "number" && fac.cycle_id > 0;
+          const cycleLinkLabel = hasCycleLink ? "Inspect WIP Ledger in Odoo" : "Open Pond Cycles in Odoo";
+          const cycleLinkTitle = hasCycleLink
+            ? `Opens cycle ${fac.cycle_name} in Odoo (login required). Use the WIP Ledger button on the form to see 11510 lines.`
+            : "Opens Pond Cycles list in Odoo (login required).";
 
           return (
             <div
@@ -110,18 +116,14 @@ const LenderMarketplacePanel = ({ onInspectPond }: LenderMarketplacePanelProps) 
                   </div>
 
                   {typeof fac.credit_score === "number" && (
-                    <Badge
-                      variant="outline"
-                      className={`font-mono text-[11px] flex-shrink-0 ${
-                        fac.credit_grade === "A" || fac.credit_grade === "B"
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                          : fac.credit_grade === "C"
-                          ? "border-amber-200 bg-amber-50 text-amber-700"
-                          : "border-red-200 bg-red-50 text-red-700"
-                      }`}
-                    >
-                      Illustrative {fac.credit_grade} ({fac.credit_score}/100)
-                    </Badge>
+                    <div className="flex-shrink-0">
+                      <IllustrativeGradeBadge
+                        grade={fac.credit_grade}
+                        score={fac.credit_score}
+                        pillars={fac.credit_score_pillars}
+                        historyImputed={fac.history_imputed}
+                      />
+                    </div>
                   )}
                 </div>
 
@@ -159,25 +161,14 @@ const LenderMarketplacePanel = ({ onInspectPond }: LenderMarketplacePanelProps) 
                       {formatIDR(fac.wip_valuation_idr)}
                     </div>
                   </div>
-                  <div>
-                    <div className="text-[10px] text-slate-500">Cost-Based LTV</div>
-                    <div className="flex items-center gap-1 mt-0.5">
-                      <span
-                        className={`font-mono font-bold ${
-                          fac.ltv_status === "red"
-                            ? "text-red-600"
-                            : fac.ltv_status === "amber"
-                            ? "text-amber-600"
-                            : "text-emerald-700"
-                        }`}
-                      >
-                        {(fac.biological_ltv_pct ?? 0).toFixed(1)}%
-                      </span>
-                      <span className="text-[9px] uppercase font-bold text-slate-500">
-                        {fac.ltv_status === "red" ? "FREEZE" : fac.ltv_status === "amber" ? "WATCH" : "OK"}
-                      </span>
-                    </div>
-                  </div>
+                  <CostLtvCell
+                    compact
+                    pct={fac.biological_ltv_pct}
+                    status={fac.ltv_status}
+                    basis={fac.ltv_basis}
+                    maxPct={fac.max_ltv_pct}
+                    amberPct={fac.amber_ltv_pct}
+                  />
                 </div>
 
                 {/* Transparent Live Surveillance Signals */}
@@ -231,12 +222,14 @@ const LenderMarketplacePanel = ({ onInspectPond }: LenderMarketplacePanelProps) 
                   Inspect Live WIP Ledger
                 </Button>
                 <a
-                  href={`${ODOO_WEB_URL}/odoo/action-aqua_core_ledger.aqua_pond_cycle_action`}
+                  href={odooCycleUrl(fac.cycle_id)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
+                  title={cycleLinkTitle}
+                  aria-label={cycleLinkTitle}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
                 >
-                  Open in Odoo 19 CE
+                  {cycleLinkLabel}
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
@@ -251,6 +244,8 @@ const LenderMarketplacePanel = ({ onInspectPond }: LenderMarketplacePanelProps) 
           No active facilities available for lender discovery.
         </div>
       )}
+
+      <TelemetryFootnote variant="panel" id="data-boundary" />
     </div>
   );
 };

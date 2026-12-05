@@ -1,6 +1,9 @@
-import { AlertTriangle, CheckCircle2, ExternalLink, Info, Landmark, Lock, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Landmark, Lock, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { formatIDR, ODOO_WEB_URL, useScfFacilities } from "@/lib/odooClient";
+import CostLtvCell from "@/components/scf/CostLtvCell";
+import IllustrativeGradeBadge from "@/components/scf/IllustrativeGradeBadge";
+import TelemetryFootnote from "@/components/scf/TelemetryFootnote";
+import { formatIDR, odooCycleUrl, useScfFacilities } from "@/lib/odooClient";
 
 const ScfFacilitiesPanel = () => {
   const { data, isLoading, error } = useScfFacilities();
@@ -26,13 +29,19 @@ const ScfFacilitiesPanel = () => {
           Supply-Chain Financing (SCF) Credit Facilities &amp; Escrow Waterfall
         </h3>
         <p className="text-xs text-slate-500 mt-0.5">
-          Tranche release is strictly gated by DOC milestones, eFCR target bands, and zero unresolved critical biological alerts.
+          Tranche release is gated by cycle state, DOC milestones, eFCR band, Cost-Based LTV (when enabled), side-selling checks, and zero unresolved critical alerts.
         </p>
       </div>
 
       {facilities.map((fac) => {
         const isAtRisk = fac.health === "red";
         const isSettled = fac.state === "settled";
+        const hasCycleLink = typeof fac.cycle_id === "number" && fac.cycle_id > 0;
+        const cycleLinkLabel = hasCycleLink ? "Inspect WIP Ledger in Odoo" : "Open Pond Cycles in Odoo";
+        const cycleLinkTitle = hasCycleLink
+          ? `Opens cycle ${fac.cycle_name} in Odoo (login required). Use the WIP Ledger button on the form to see 11510 lines.`
+          : "Opens Pond Cycles list in Odoo (login required).";
+        const sortedWaterfall = [...fac.waterfall_moves].sort((a, b) => a.date.localeCompare(b.date));
 
         return (
           <div
@@ -61,19 +70,12 @@ const ScfFacilitiesPanel = () => {
                     </Badge>
                   )}
                   {typeof fac.credit_score === "number" && (
-                    <Badge
-                      variant="outline"
-                      title="Illustrative score derived from farmer-reported inputs (eFCR, open alerts, held tranches, offtaker contract) — not a regulated credit rating."
-                      className={`font-mono text-[11px] ${
-                        fac.credit_grade === "A" || fac.credit_grade === "B"
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                          : fac.credit_grade === "C"
-                          ? "border-amber-200 bg-amber-50 text-amber-700"
-                          : "border-red-200 bg-red-50 text-red-700"
-                      }`}
-                    >
-                      Illustrative Grade {fac.credit_grade} ({fac.credit_score}/100)
-                    </Badge>
+                    <IllustrativeGradeBadge
+                      grade={fac.credit_grade}
+                      score={fac.credit_score}
+                      pillars={fac.credit_score_pillars}
+                      historyImputed={fac.history_imputed}
+                    />
                   )}
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -83,12 +85,14 @@ const ScfFacilitiesPanel = () => {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <a
-                  href={`${ODOO_WEB_URL}/odoo/action-aqua_core_ledger.aqua_pond_cycle_action`}
+                  href={odooCycleUrl(fac.cycle_id)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
+                  title={cycleLinkTitle}
+                  aria-label={cycleLinkTitle}
                   className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-emerald-300 hover:text-emerald-700 transition-colors"
                 >
-                  Inspect WIP Ledger in Odoo
+                  {cycleLinkLabel}
                   <ExternalLink className="w-3 h-3" />
                 </a>
                 <Badge
@@ -106,7 +110,7 @@ const ScfFacilitiesPanel = () => {
               </div>
             </div>
 
-            {/* Balance & Dynamic Borrowing Base (Biological LTV) Summary */}
+            {/* Balance & Dynamic Borrowing Base (Cost-Based LTV) Summary */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pb-4 border-b border-slate-200/80 text-xs">
               <div>
                 <div className="text-slate-500">Total Disbursed</div>
@@ -124,34 +128,13 @@ const ScfFacilitiesPanel = () => {
                 <div className="text-slate-500">WIP at Cost (11510)</div>
                 <div className="font-bold text-sm text-slate-900">{formatIDR(fac.wip_valuation_idr)}</div>
               </div>
-              <div>
-                <div className="text-slate-500">Cost-Based LTV % (21120/11510)</div>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span
-                    className={`font-mono font-bold text-sm ${
-                      fac.ltv_status === "red"
-                        ? "text-red-600"
-                        : fac.ltv_status === "amber"
-                        ? "text-amber-600"
-                        : "text-emerald-700"
-                    }`}
-                  >
-                    {(fac.biological_ltv_pct ?? 0).toFixed(1)}%
-                  </span>
-                  <Badge
-                    variant="outline"
-                    className={`text-[10px] px-1.5 py-0 ${
-                      fac.ltv_status === "red"
-                        ? "border-red-300 bg-red-50 text-red-700"
-                        : fac.ltv_status === "amber"
-                        ? "border-amber-300 bg-amber-50 text-amber-700"
-                        : "border-emerald-300 bg-emerald-50 text-emerald-700"
-                    }`}
-                  >
-                    {fac.ltv_status === "red" ? "FREEZE" : fac.ltv_status === "amber" ? "WATCH" : "OK"}
-                  </Badge>
-                </div>
-              </div>
+              <CostLtvCell
+                pct={fac.biological_ltv_pct}
+                status={fac.ltv_status}
+                basis={fac.ltv_basis}
+                maxPct={fac.max_ltv_pct}
+                amberPct={fac.amber_ltv_pct}
+              />
             </div>
 
             {/* Tranche Cards */}
@@ -214,39 +197,62 @@ const ScfFacilitiesPanel = () => {
             </div>
 
             {/* Escrow Repayment Waterfall Proof */}
-            {fac.waterfall_moves.length > 0 && (
-              <div className="mt-4 pt-3 border-t border-emerald-200">
-                <div className="text-xs font-bold text-emerald-800 mb-2 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4" />
-                  Auto-Settled 3-Step Escrow Repayment Waterfall (11120 Escrow → 21120 / 21190 / 11100)
+            {sortedWaterfall.length > 0 && (
+              <div className="mt-4 pt-3 border-t border-emerald-200 space-y-2">
+                <div className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                  Escrow Repayment Waterfall (11120 → 0 claim 41190 · 1 principal 21120 · 2 margin 21190 · 3 farm residual 11100)
                 </div>
-                {fac.waterfall_moves.map((wf) => (
-                  <div
-                    key={wf.move_name}
-                    className="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-white rounded-lg border border-emerald-200 p-3 text-xs"
-                  >
-                    <div>
-                      <div className="text-slate-500">Escrow In (11120)</div>
-                      <div className="font-mono font-bold text-slate-900">{formatIDR(wf.escrow_total)}</div>
+                {sortedWaterfall.map((wf, idx) => {
+                  const isFinalSettlement = isSettled && idx === sortedWaterfall.length - 1;
+                  return (
+                    <div
+                      key={`${wf.move_name}-${idx}`}
+                      className="bg-white rounded-lg border border-emerald-200 p-3 text-xs space-y-2"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 font-mono">
+                          <span>{wf.date}</span>
+                          <span>·</span>
+                          <span className="font-semibold text-slate-800">{wf.move_name}</span>
+                          {wf.ref && <span className="text-slate-500">({wf.ref})</span>}
+                        </div>
+                        <Badge
+                          variant="outline"
+                          className={
+                            isFinalSettlement
+                              ? "text-[10px] border-emerald-300 bg-emerald-50 text-emerald-800"
+                              : "text-[10px] border-sky-300 bg-sky-50 text-sky-800"
+                          }
+                        >
+                          {isFinalSettlement ? "FINAL SETTLEMENT" : "PARTIAL REPAYMENT"}
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        <div>
+                          <div className="text-slate-500">Escrow In (11120)</div>
+                          <div className="font-mono font-bold text-slate-900">{formatIDR(wf.escrow_total)}</div>
+                        </div>
+                        <div>
+                          <div className="text-slate-500">0. Quality Claim (41190)</div>
+                          <div className="font-mono font-bold text-amber-700">{formatIDR(wf.claim_deducted || 0)}</div>
+                        </div>
+                        <div>
+                          <div className="text-slate-500">1. Principal (21120)</div>
+                          <div className="font-mono font-bold text-slate-900">{formatIDR(wf.principal_repaid)}</div>
+                        </div>
+                        <div>
+                          <div className="text-slate-500">2. Margin (21190)</div>
+                          <div className="font-mono font-bold text-slate-900">{formatIDR(wf.margin_repaid)}</div>
+                        </div>
+                        <div>
+                          <div className="text-slate-500">3. Farm Residual (11100)</div>
+                          <div className="font-mono font-bold text-emerald-700">{formatIDR(wf.farm_residual)}</div>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <div className="text-slate-500">0. Quality Claim (41190)</div>
-                      <div className="font-mono font-bold text-amber-700">{formatIDR(wf.claim_deducted || 0)}</div>
-                    </div>
-                    <div>
-                      <div className="text-slate-500">1. Principal (21120)</div>
-                      <div className="font-mono font-bold text-slate-900">{formatIDR(wf.principal_repaid)}</div>
-                    </div>
-                    <div>
-                      <div className="text-slate-500">2. Margin (21190)</div>
-                      <div className="font-mono font-bold text-slate-900">{formatIDR(wf.margin_repaid)}</div>
-                    </div>
-                    <div>
-                      <div className="text-slate-500">3. Farm Residual (11100)</div>
-                      <div className="font-mono font-bold text-emerald-700">{formatIDR(wf.farm_residual)}</div>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -260,16 +266,7 @@ const ScfFacilitiesPanel = () => {
         </div>
       )}
 
-      {/* Honest Accounting & Data Integrity Disclosure */}
-      <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3.5 text-[11px] text-slate-600 flex items-start gap-2.5">
-        <Info className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
-        <div className="space-y-0.5">
-          <span className="font-semibold text-slate-700">Valuation &amp; Telemetry Disclosure:</span>{" "}
-          WIP (<code>11510</code>) is carried <strong>at accumulated cost</strong>; PSAK 69 fair value less costs to sell (FVLCTS) is recognized only at harvest.
-          Grades are <strong>illustrative</strong> (derived from live eFCR, alerts, held tranches, and offtaker linkage).
-          Field telemetry is farmer-reported via WhatsApp/Odoo; third-party supplier delivery confirmations and buyer weighbridge verification are scheduled for Phase 3.
-        </div>
-      </div>
+      <TelemetryFootnote variant="panel" id="data-boundary" />
     </div>
   );
 };

@@ -107,7 +107,7 @@ const PondCard = ({ pond, onViewDetail }: PondCardProps) => {
         ) : (
           <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
             <CheckCircle2 className="w-4 h-4" />
-            Biologically Healthy · SCF {pond.facility_state.toUpperCase()}
+            No open critical alerts · SCF {pond.facility_state.toUpperCase()}
           </span>
         )}
 

@@ -1,10 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 const API_BASE = (import.meta.env.VITE_ODOO_API_BASE || "").replace(/\/$/, "");
-// SECURITY: VITE_* env vars are bundled into client JS. Acceptable for localhost demos only;
-// for any public deployment, keep the API key behind a server-side proxy.
-const API_KEY = (import.meta.env.VITE_AQUA_API_KEY || "").trim();
-const ODOO_DB = import.meta.env.VITE_ODOO_DB || "shrimp_ledger";
+// SECURITY (WP-D1): API keys are NEVER bundled in browser JS. All /api/v1/aqua/* requests
+// go through the Node BFF (server/index.mjs) or Vite dev proxy, which injects server-side AQUA_API_KEY.
 export const ODOO_WEB_URL = import.meta.env.VITE_ODOO_WEB_URL || "http://localhost:8079";
 export const ODOO_PORTAL_URL = (import.meta.env.VITE_ODOO_PORTAL_URL || "http://127.0.0.1:8079").replace(/\/$/, "");
 const ODOO_CYCLE_LIST_URL = `${ODOO_WEB_URL}/odoo/action-aqua_core_ledger.aqua_pond_cycle_action`;
@@ -16,23 +14,46 @@ export function odooCycleUrl(cycleId?: number | false): string {
   return ODOO_CYCLE_LIST_URL;
 }
 
-export const IS_API_KEY_CONFIGURED = Boolean(API_KEY);
+export const IS_API_KEY_CONFIGURED = true;
 
 function buildHeaders(extra?: Record<string, string>): HeadersInit {
   return {
     "Content-Type": "application/json",
-    "X-Aqua-Api-Key": API_KEY,
-    "X-Odoo-Database": ODOO_DB,
     ...(extra || {}),
   };
+}
+
+export class BffAuthRequiredError extends Error {
+  constructor(message = "Session required") {
+    super(message);
+    this.name = "BffAuthRequiredError";
+  }
+}
+
+export async function bffLogin(login: string, password: string): Promise<{ authenticated: boolean; user?: { uid: number; name: string; username: string } }> {
+  const res = await fetch(`${API_BASE}/api/bff/login`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ login, password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.message || `Sign-in failed (HTTP ${res.status})`);
+  }
+  return data;
 }
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
+    credentials: "include",
     headers: buildHeaders(init?.headers as Record<string, string> | undefined),
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    throw new BffAuthRequiredError(data?.message || "Authentication required");
+  }
   if (!res.ok && res.status !== 422) {
     throw new Error(data?.message || `HTTP ${res.status} on ${path}`);
   }
@@ -336,6 +357,7 @@ export function useMarketplaceListings() {
     queryKey: ["aqua-marketplace-listings"],
     queryFn: async () => {
       const res = await fetch(`${API_BASE}/api/v1/aqua/marketplace/listings`, {
+        credentials: "include",
         headers: buildHeaders(),
       });
       if (res.status === 404) {

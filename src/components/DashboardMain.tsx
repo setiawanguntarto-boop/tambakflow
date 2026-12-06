@@ -100,15 +100,10 @@ const DashboardMain = ({ lastEvent }: DashboardMainProps) => {
   if (!IS_API_KEY_CONFIGURED) {
     return (
       <div className="p-6 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900 space-y-2">
-        <div className="font-bold">API Key Setup Required</div>
+        <div className="font-bold">BFF Session Setup Required</div>
         <p>
-          Create <code>.env.local</code> in the <code>tambakflow</code> root with{" "}
-          <code>VITE_AQUA_API_KEY=&lt;your-odoo-key&gt;</code> (matching Odoo system parameter{" "}
-          <code>aqua_wa_scf_bridge.api_key</code>) and restart Vite.
-        </p>
-        <p className="text-xs text-amber-800">
-          Note: <code>VITE_*</code> values are public in the browser bundle. For any non-localhost deployment,
-          move the key behind a server-side proxy.
+          Configure server-side <code>AQUA_API_KEY</code> on the Tambakflow BFF (<code>npm run bff</code>)
+          and sign in via <code>/api/bff/login</code>.
         </p>
       </div>
     );

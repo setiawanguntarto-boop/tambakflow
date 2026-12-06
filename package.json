@@ -9,7 +9,9 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
-    "showday": "vite preview --host 127.0.0.1 --port 8080 --strictPort"
+    "showday": "vite preview --host 127.0.0.1 --port 8080 --strictPort",
+    "bff": "node server/index.mjs",
+    "test:bff": "node --test server/bff.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

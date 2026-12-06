@@ -76,7 +76,7 @@ const CostLtvCell = ({
               WIP is not marked to market before harvest. Fair value less costs to sell (PSAK 69) is recognized only at harvest.
             </p>
             <p className="text-slate-700 font-medium">
-              WATCH at ≥ {amber}%, FREEZE above {max}% (new tranches blocked).
+              WATCH at ≥ {amber}%, FREEZE above {max}% (blocks new tranches when LTV gate is enforced).
             </p>
           </TooltipContent>
         </Tooltip>

@@ -56,11 +56,7 @@ const CostLtvCell = ({
 
   return (
     <div>
-      <div
-        className={`flex items-center gap-1 ${
-          compact ? "text-[10px] text-slate-500" : "text-slate-500"
-        }`}
-      >
+      <div className="flex items-center gap-1 text-xs text-slate-500">
         <span>Cost-Based LTV</span>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -80,18 +76,18 @@ const CostLtvCell = ({
               WIP is not marked to market before harvest. Fair value less costs to sell (PSAK 69) is recognized only at harvest.
             </p>
             <p className="text-slate-700 font-medium">
-              WATCH at ≥ {amber}%, FREEZE above {max}% (new tranches blocked).
+              WATCH at ≥ {amber}%, FREEZE above {max}% (blocks new tranches when LTV gate is enforced).
             </p>
           </TooltipContent>
         </Tooltip>
       </div>
       <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-        <span className={`font-mono font-bold ${compact ? "text-xs" : "text-sm"} ${valueClass}`}>
+        <span className={`tabular-nums font-bold ${compact ? "text-xs" : "text-sm"} ${valueClass}`}>
           {valueText}
         </span>
         <Badge
           variant="outline"
-          className={`${compact ? "text-[9px] px-1 py-0" : "text-[10px] px-1.5 py-0"} ${badgeClass}`}
+          className={`text-xs px-1.5 py-0 ${badgeClass}`}
         >
           {badgeText}
         </Badge>

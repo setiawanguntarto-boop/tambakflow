@@ -10,6 +10,7 @@ import PhChart from "./PhChart";
 import LogbookTable from "./LogbookTable";
 import ScfFacilitiesPanel from "./ScfFacilitiesPanel";
 import LenderMarketplacePanel from "./LenderMarketplacePanel";
+import { OfflineQueueBanner } from "./OfflineQueueBanner";
 import type { WaCommandEvent } from "./WhatsAppMockup";
 import {
   formatIDR,
@@ -260,6 +261,8 @@ const DashboardMain = ({ lastEvent }: DashboardMainProps) => {
           Sync Odoo
         </Button>
       </div>
+
+      <OfflineQueueBanner onReplayed={() => refetch()} />
 
       {/* Top KPI Bar */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">

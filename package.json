@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "showday": "vite preview --host 127.0.0.1 --port 8080 --strictPort",
     "bff": "node server/index.mjs",
-    "test:bff": "node --test server/bff.test.mjs"
+    "test:bff": "node --test server/bff.test.mjs server/offlineQueue.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

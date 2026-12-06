@@ -11,6 +11,7 @@ import LogbookTable from "./LogbookTable";
 import ScfFacilitiesPanel from "./ScfFacilitiesPanel";
 import LenderMarketplacePanel from "./LenderMarketplacePanel";
 import { OfflineQueueBanner } from "./OfflineQueueBanner";
+import { ProvenanceBadge } from "./ProvenanceBadge";
 import type { WaCommandEvent } from "./WhatsAppMockup";
 import {
   formatIDR,
@@ -293,12 +294,15 @@ const DashboardMain = ({ lastEvent }: DashboardMainProps) => {
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-          <div className="text-xs uppercase font-semibold text-slate-500">Avg All-in HPP / kg</div>
+          <div className="flex items-center gap-1.5 text-xs uppercase font-semibold text-slate-500">
+            <span>Avg All-in HPP / kg</span>
+            <ProvenanceBadge source="ledger" />
+          </div>
           <div className="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">
             {formatIDR(kpis.avg_hpp_per_kg)}
           </div>
           <div className="flex items-center gap-1 text-xs text-slate-500 mt-0.5">
-            <span>Carrying WIP ÷ book biomass</span>
+            <span>WIP ÷ book biomass</span>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button

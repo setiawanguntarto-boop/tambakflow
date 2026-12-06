@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AquaPondSummary, formatIDR } from "@/lib/odooClient";
+import { ProvenanceBadge } from "./ProvenanceBadge";
 
 interface PondCardProps {
   pond: AquaPondSummary;
@@ -122,15 +123,20 @@ const PondCard = ({ pond, targetEfcrMax, highlight, onViewDetail }: PondCardProp
         </div>
 
         <div>
-          <p className="text-xs text-slate-500 uppercase font-medium">All-in HPP/kg</p>
+          <div className="flex items-center gap-1.5">
+            <p className="text-xs text-slate-500 uppercase font-medium">All-in HPP/kg</p>
+            <ProvenanceBadge source="ledger" />
+          </div>
           <p className="font-bold text-base text-slate-900 mt-0.5 tabular-nums">
             {pond.hpp_per_kg > 0 ? formatIDR(pond.hpp_per_kg) : "—"}
           </p>
+          <p className="text-xs text-slate-500">WIP ÷ book biomass</p>
         </div>
 
         <div>
           <div className="flex items-center gap-1 text-xs text-slate-500 uppercase font-medium">
             <span>eFCR</span>
+            <ProvenanceBadge source="farm_reported" />
             <Tooltip>
               <TooltipTrigger asChild>
                 <button

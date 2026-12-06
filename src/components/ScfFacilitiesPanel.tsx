@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import CostLtvCell from "@/components/scf/CostLtvCell";
 import IllustrativeGradeBadge from "@/components/scf/IllustrativeGradeBadge";
 import TelemetryFootnote from "@/components/scf/TelemetryFootnote";
+import { ProvenanceBadge } from "@/components/ProvenanceBadge";
 import { formatIDR, odooCycleUrl, useScfFacilities } from "@/lib/odooClient";
 
 const WATERFALL_STEPS = [
@@ -128,20 +129,32 @@ const ScfFacilitiesPanel = () => {
             {/* Balance & Dynamic Borrowing Base (Cost-Based LTV) Summary */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pb-4 border-b border-slate-200/80 text-xs">
               <div>
-                <div className="text-slate-500">Total Disbursed</div>
-                <div className="font-bold text-sm text-slate-900 tabular-nums">{formatIDR(fac.total_disbursed)}</div>
+                <div className="flex items-center gap-1.5 text-slate-500">
+                  <span>Total Disbursed</span>
+                  <ProvenanceBadge source="ledger" />
+                </div>
+                <div className="font-bold text-sm text-slate-900 tabular-nums mt-0.5">{formatIDR(fac.total_disbursed)}</div>
               </div>
               <div>
-                <div className="text-slate-500">Principal Outst. (21120)</div>
-                <div className="font-bold text-sm text-slate-900 tabular-nums">{formatIDR(fac.principal_outstanding)}</div>
+                <div className="flex items-center gap-1.5 text-slate-500">
+                  <span>Principal Outst. (21120)</span>
+                  <ProvenanceBadge source="ledger" />
+                </div>
+                <div className="font-bold text-sm text-slate-900 tabular-nums mt-0.5">{formatIDR(fac.principal_outstanding)}</div>
               </div>
               <div>
-                <div className="text-slate-500">Accrued Margin (21190)</div>
-                <div className="font-bold text-sm text-slate-900 tabular-nums">{formatIDR(fac.margin_outstanding)}</div>
+                <div className="flex items-center gap-1.5 text-slate-500">
+                  <span>Accrued Margin (21190)</span>
+                  <ProvenanceBadge source="ledger" />
+                </div>
+                <div className="font-bold text-sm text-slate-900 tabular-nums mt-0.5">{formatIDR(fac.margin_outstanding)}</div>
               </div>
               <div>
-                <div className="text-slate-500">WIP at Cost (11510)</div>
-                <div className="font-bold text-sm text-slate-900 tabular-nums">{formatIDR(fac.wip_valuation_idr)}</div>
+                <div className="flex items-center gap-1.5 text-slate-500">
+                  <span>WIP at Cost (11510)</span>
+                  <ProvenanceBadge source="ledger" />
+                </div>
+                <div className="font-bold text-sm text-slate-900 tabular-nums mt-0.5">{formatIDR(fac.wip_valuation_idr)}</div>
               </div>
               <CostLtvCell
                 pct={fac.biological_ltv_pct}

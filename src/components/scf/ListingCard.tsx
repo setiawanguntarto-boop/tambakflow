@@ -50,8 +50,8 @@ const ListingCard = ({ listing, singleLayout = false }: ListingCardProps) => {
   const stateLabel = LISTING_STATE_LABELS[listing.state] || listing.state.toUpperCase();
   const subtitle =
     listing.cycle_state === "prep"
-      ? "Prep-stage facility syndication"
-      : "Cycle facility syndication";
+      ? "Prep-stage facility listing"
+      : "Cycle facility listing";
 
   const pledgedPct =
     listing.requested_amount > 0
@@ -119,7 +119,7 @@ const ListingCard = ({ listing, singleLayout = false }: ListingCardProps) => {
           )}
         </div>
 
-        {/* Syndication Progress Bar */}
+        {/* Pledge progress bar */}
         <div>
           <div className="flex flex-wrap items-center justify-between gap-1 text-xs mb-1.5 tabular-nums">
             <span className="text-slate-700">
@@ -136,7 +136,7 @@ const ListingCard = ({ listing, singleLayout = false }: ListingCardProps) => {
             aria-valuenow={pledgedPct}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={`${listing.pond_code} syndication progress`}
+            aria-label={`${listing.pond_code} pledge progress`}
           >
             <div
               className={`h-full rounded-full transition-[width] duration-700 ease-out ${

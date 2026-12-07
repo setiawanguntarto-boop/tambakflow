@@ -290,6 +290,8 @@ export interface MarketplaceListing {
   snapshot_schema_version: number;
   funding_deadline: string | null;
   has_facility: boolean;
+  is_affiliated_originator?: boolean;
+  spoke_name?: string;
   portal_path: string;
 }
 

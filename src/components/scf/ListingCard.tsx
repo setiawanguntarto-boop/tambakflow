@@ -50,8 +50,8 @@ const ListingCard = ({ listing, singleLayout = false }: ListingCardProps) => {
   const stateLabel = LISTING_STATE_LABELS[listing.state] || listing.state.toUpperCase();
   const subtitle =
     listing.cycle_state === "prep"
-      ? "Prep-stage facility syndication"
-      : "Cycle facility syndication";
+      ? "Prep-stage financing listing"
+      : "Cycle financing listing";
 
   const pledgedPct =
     listing.requested_amount > 0
@@ -93,8 +93,21 @@ const ListingCard = ({ listing, singleLayout = false }: ListingCardProps) => {
               <Badge variant="outline" className="text-xs font-mono">
                 {listing.name}
               </Badge>
+              {typeof listing.is_affiliated_originator === "boolean" && (
+                <Badge
+                  variant="outline"
+                  className={
+                    listing.is_affiliated_originator
+                      ? "text-xs border-amber-300 bg-amber-50 text-amber-900 font-medium"
+                      : "text-xs border-slate-200 bg-slate-50 text-slate-700 font-medium"
+                  }
+                >
+                  {listing.is_affiliated_originator ? "Afiliasi Originator" : "Mitra Independen"}
+                </Badge>
+              )}
             </div>
             <p className="text-xs text-slate-600 mt-0.5 tabular-nums">
+              {listing.spoke_name ? `${listing.spoke_name} · ` : ""}
               {subtitle}
               {listing.cycle_state === "prep" && listing.prep_day > 0
                 ? ` · Prep day ${listing.prep_day}`
@@ -119,7 +132,7 @@ const ListingCard = ({ listing, singleLayout = false }: ListingCardProps) => {
           )}
         </div>
 
-        {/* Syndication Progress Bar */}
+        {/* Pledge Progress Bar */}
         <div>
           <div className="flex flex-wrap items-center justify-between gap-1 text-xs mb-1.5 tabular-nums">
             <span className="text-slate-700">
@@ -136,7 +149,7 @@ const ListingCard = ({ listing, singleLayout = false }: ListingCardProps) => {
             aria-valuenow={pledgedPct}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={`${listing.pond_code} syndication progress`}
+            aria-label={`${listing.pond_code} pledge progress`}
           >
             <div
               className={`h-full rounded-full transition-[width] duration-700 ease-out ${

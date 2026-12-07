@@ -81,10 +81,10 @@ const LenderMarketplacePanel = ({ onInspectPond }: LenderMarketplacePanelProps) 
         </div>
       </div>
 
-      {/* Open Syndications (Marketplace Listings) */}
+      {/* Open Financing Listings (Marketplace) */}
       <section className="space-y-3">
         <h3 className="text-sm font-bold text-slate-900">
-          Open syndications (invitation-only pilot)
+          Open financing listings (invitation-only pilot)
         </h3>
         {listingsLoading ? (
           <Skeleton className="h-44 rounded-xl" />
@@ -94,7 +94,7 @@ const LenderMarketplacePanel = ({ onInspectPond }: LenderMarketplacePanelProps) 
           </p>
         ) : listings.length === 0 ? (
           <p className="text-xs text-slate-500">
-            No open syndication listings published right now.
+            No open financing listings published right now.
           </p>
         ) : (
           <div className={listings.length === 1 ? "grid grid-cols-1 gap-4" : "grid grid-cols-1 lg:grid-cols-2 gap-4"}>

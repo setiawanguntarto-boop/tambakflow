@@ -2,7 +2,6 @@ import { AlertTriangle, CheckCircle2, ExternalLink, Landmark, Lock, ShieldAlert 
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import CostLtvCell from "@/components/scf/CostLtvCell";
-import IllustrativeGradeBadge from "@/components/scf/IllustrativeGradeBadge";
 import TelemetryFootnote from "@/components/scf/TelemetryFootnote";
 import { formatIDR, odooCycleUrl, useScfFacilities } from "@/lib/odooClient";
 
@@ -83,14 +82,6 @@ const ScfFacilitiesPanel = () => {
                     <Badge variant="outline" className="font-mono text-xs border-sky-200 bg-sky-50 text-sky-700">
                       Offtaker: {fac.offtaker_name}
                     </Badge>
-                  )}
-                  {typeof fac.credit_score === "number" && (
-                    <IllustrativeGradeBadge
-                      grade={fac.credit_grade}
-                      score={fac.credit_score}
-                      pillars={fac.credit_score_pillars}
-                      historyImputed={fac.history_imputed}
-                    />
                   )}
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5 tabular-nums">

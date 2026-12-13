@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import CostLtvCell from "@/components/scf/CostLtvCell";
-import IllustrativeGradeBadge from "@/components/scf/IllustrativeGradeBadge";
 import ListingCard from "@/components/scf/ListingCard";
 import TelemetryFootnote from "@/components/scf/TelemetryFootnote";
 import {
@@ -153,17 +152,6 @@ const LenderMarketplacePanel = ({ onInspectPond }: LenderMarketplacePanelProps) 
                         DOC {fac.doc_days} · Lead Lender <span className="font-mono">{fac.lender_name}</span>
                       </p>
                     </div>
-
-                    {typeof fac.credit_score === "number" && (
-                      <div className="flex-shrink-0">
-                        <IllustrativeGradeBadge
-                          grade={fac.credit_grade}
-                          score={fac.credit_score}
-                          pillars={fac.credit_score_pillars}
-                          historyImputed={fac.history_imputed}
-                        />
-                      </div>
-                    )}
                   </div>
 
                   {/* Funding Bar */}

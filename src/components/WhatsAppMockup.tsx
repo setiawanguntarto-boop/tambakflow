@@ -27,20 +27,8 @@ interface ChatMessage {
 
 const PRESET_COMMANDS = [
   {
-    label: "Feed POND-A1 (48kg)",
-    cmd: "PAKAN POND-A1 48KG ANCO 80 DO 5.4 MATI 12",
-  },
-  {
-    label: "Sample POND-A2",
-    cmd: "SAMPLING POND-A2 ABW 11.5",
-  },
-  {
-    label: "Draft Harvest A1",
-    cmd: "PANEN POND-A1 PARSIAL 1200 SIZE 55 HARGA 72000",
-  },
-  {
-    label: "Test Closed Guard A4",
-    cmd: "PAKAN POND-A4 50KG ANCO 5 DO 5.0 MATI 0",
+    label: "Feed POND-A1 (230 kg)",
+    cmd: "PAKAN POND-A1 230 ANCO 5 DO 5.2 MATI 30",
   },
 ];
 
@@ -271,7 +259,7 @@ const WhatsAppMockup = ({ onCommandResult }: WhatsAppMockupProps) => {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="PAKAN POND-A1 48KG ANCO 80..."
+                placeholder="PAKAN POND-A1 230 ANCO 5 DO 5.2 MATI 30"
                 disabled={sendWa.isPending}
                 className="flex-1 px-3 py-1.5 bg-white border border-slate-300 rounded-full text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
